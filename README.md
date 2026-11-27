@@ -92,4 +92,4 @@ A reproducible project that demonstrates recovery of a toy cipher key with Grove
 
 ## Status
 
-Project scope and experiment plan drafted. The toy cipher, key size, and final deliverables still need to be checked against the course project outline in `Docs/`.
+The toy cipher and known pair are specified in [`Docs/toy-cipher-spec.md`](Docs/toy-cipher-spec.md). The interactive classical exhaustive-search baseline is implemented in [`classical_search.py`](classical_search.py): enter a 4-bit plaintext and its ciphertext in hexadecimal (`0`-`F`), or press Enter to use the example pair (`0x6`, `0x7`). It tries all 16 keys and reports the matching key. The course project outline in `Docs/` provides project prompts, but does not establish a grading rubric or fixed report format; confirm applicable deliverables with the course staff.
