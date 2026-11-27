@@ -4,7 +4,7 @@
 
 This project will investigate how circuit depth, gate noise, and hardware connectivity affect Grover's algorithm when it is used to recover a key from a small toy cipher.
 
-Grover's algorithm reduces the number of oracle queries needed for unstructured search from order \(N\) to order \(\sqrt{N}\). That query advantage does not by itself establish a practical cryptographic attack: each oracle query must reversibly evaluate the cipher, compare its output with a known plaintext-ciphertext pair, mark matching keys, and uncompute temporary values. Repeating this circuit can make depth and noise important constraints.
+Grover's algorithm reduces the number of oracle queries needed for unstructured search from order \(N\) to order $\sqrt{N}$. That query advantage does not by itself establish a practical cryptographic attack: each oracle query must reversibly evaluate the cipher, compare its output with a known plaintext-ciphertext pair, mark matching keys, and uncompute temporary values. Repeating this circuit can make depth and noise important constraints. 
 
 The project is a controlled demonstration and resource study. It will not claim to break a real-world cipher or to establish a practical attack on AES.
 
@@ -47,6 +47,32 @@ Grover's algorithm repeatedly applies this oracle and an amplitude-amplification
 - Number of shots and, for hardware runs, backend and run conditions.
 
 The classical exhaustive-search implementation will provide a correctness baseline. Classical and quantum query counts will be reported separately from compiled circuit cost; they are different measures and should not be presented as direct wall-clock comparisons.
+
+## How the classical search and quantum oracle work
+
+Both programs take a plaintext and its matching ciphertext as 4-bit hexadecimal values (`0` to `F`). Press Enter at both prompts to use the example pair, plaintext `0x6` and ciphertext `0x7`. For example, the pair plaintext `0xF` and ciphertext `0xA` has matching key `0x9`:
+
+```text
+Plaintext 0xF = 1111
+Key       0x9 = 1001
+                ---- XOR
+Result          0110 = 0x6
+S(0x6) = 0xA
+```
+
+XOR compares the bits in the same position: equal bits give `0`, and different bits give `1`. The substitution table then changes `0x6` into `0xA`.
+
+### Classical search
+
+[`classical_search.py`](classical_search.py) tries the keys one at a time, from `0x0` to `0xF`. For each key, it XORs the key with the plaintext and looks up the result in the substitution table. If the result equals the entered ciphertext, it reports that key. With `0xF` and `0xA`, it reports `0x9`.
+
+### Quantum oracle
+
+[`quantum_oracle.py`](quantum_oracle.py) builds a reversible circuit for the same check. It computes the cipher result in temporary work qubits and flips the phase of a key if its result matches the ciphertext. It then reverses the computation, clearing the work qubits back to `|0000>`.
+
+The current ideal-simulator validation checks each of the 16 key inputs one at a time. It confirms that only matching keys get the phase flip and that the work qubits are cleared every time. For `0xF` and `0xA`, it reports that `0x9` is marked. The oracle marks a key; it does not by itself print or recover that key. Grover's algorithm uses the marked phase to increase the chance of measuring the matching key.
+
+In short, the classical program searches and prints the answer. The quantum oracle checks and marks candidates so a Grover circuit can amplify the right one.
 
 ## Planned figures
 
@@ -92,4 +118,4 @@ A reproducible project that demonstrates recovery of a toy cipher key with Grove
 
 ## Status
 
-The toy cipher and known pair are specified in [`Docs/toy-cipher-spec.md`](Docs/toy-cipher-spec.md). The interactive classical exhaustive-search baseline is implemented in [`classical_search.py`](classical_search.py): enter a 4-bit plaintext and its ciphertext in hexadecimal (`0`-`F`), or press Enter to use the example pair (`0x6`, `0x7`). It tries all 16 keys and reports the matching key. The course project outline in `Docs/` provides project prompts, but does not establish a grading rubric or fixed report format; confirm applicable deliverables with the course staff.
+The toy cipher and known pair are specified in [`Docs/toy-cipher-spec.md`](Docs/toy-cipher-spec.md). The interactive classical exhaustive-search baseline is implemented in [`classical_search.py`](classical_search.py): enter a 4-bit plaintext and its ciphertext in hexadecimal (`0`-`F`), or press Enter to use the example pair (`0x6`, `0x7`). It tries all 16 keys and reports the matching key. The reversible Qiskit phase oracle is implemented in [`quantum_oracle.py`](quantum_oracle.py); it accepts the same plaintext and ciphertext inputs and defaults. Run `python quantum_oracle.py` to validate all 16 key inputs in Qiskit's exact local statevector simulator. The course project outline in `Docs/` provides project prompts, but does not establish a grading rubric or fixed report format; confirm applicable deliverables with the course staff.
