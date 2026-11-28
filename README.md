@@ -50,29 +50,55 @@ The classical exhaustive-search implementation will provide a correctness baseli
 
 ## How the classical search and quantum oracle work
 
-Both programs take a plaintext and its matching ciphertext as 4-bit hexadecimal values (`0` to `F`). Press Enter at both prompts to use the example pair, plaintext `0x6` and ciphertext `0x7`. For example, the pair plaintext `0xF` and ciphertext `0xA` has matching key `0x9`:
+Both programs take a plaintext and its matching ciphertext as 4-bit hexadecimal values (`0` to `F`). Press Enter at both prompts to use the example pair, plaintext `0x6` and ciphertext `0x7`. For example, the pair plaintext `0xF` and ciphertext `0xE` has matching key `0x9`:
 
 ```text
 Plaintext 0xF = 1111
 Key       0x9 = 1001
                 ---- XOR
 Result          0110 = 0x6
-S(0x6) = 0xA
+S(0x6) = 0xE
 ```
 
-XOR compares the bits in the same position: equal bits give `0`, and different bits give `1`. The substitution table then changes `0x6` into `0xA`.
+XOR compares the bits in the same position: equal bits give `0`, and different bits give `1`. The substitution table then changes `0x6` into `0xE`.
 
 ### Classical search
 
-[`classical_search.py`](classical_search.py) tries the keys one at a time, from `0x0` to `0xF`. For each key, it XORs the key with the plaintext and looks up the result in the substitution table. If the result equals the entered ciphertext, it reports that key. With `0xF` and `0xA`, it reports `0x9`.
+[`classical_search.py`](classical_search.py) tries the keys one at a time, from `0x0` to `0xF`. For each key, it XORs the key with the plaintext and looks up the result in the substitution table. If the result equals the entered ciphertext, it reports that key. With `0xF` and `0xE`, it reports `0x9`.
 
 ### Quantum oracle
 
 [`quantum_oracle.py`](quantum_oracle.py) builds a reversible circuit for the same check. It computes the cipher result in temporary work qubits and flips the phase of a key if its result matches the ciphertext. It then reverses the computation, clearing the work qubits back to `|0000>`.
 
-The current ideal-simulator validation checks each of the 16 key inputs one at a time. It confirms that only matching keys get the phase flip and that the work qubits are cleared every time. For `0xF` and `0xA`, it reports that `0x9` is marked. The oracle marks a key; it does not by itself print or recover that key. Grover's algorithm uses the marked phase to increase the chance of measuring the matching key.
+The current ideal-simulator validation checks each of the 16 key inputs one at a time. It confirms that only matching keys get the phase flip and that the work qubits are cleared every time. For `0xF` and `0xE`, it reports that `0x9` is marked. The oracle marks a key; it does not by itself print or recover that key. Grover's algorithm uses the marked phase to increase the chance of measuring the matching key.
 
 In short, the classical program searches and prints the answer. The quantum oracle checks and marks candidates so a Grover circuit can amplify the right one.
+
+## Grover iteration sweep
+
+Run `python grover_experiment.py` to compare exact ideal statevector probabilities with a local noisy simulation using IQM's `IQMFakeGarnet` backend. It asks for the same plaintext and ciphertext as the other scripts, then sweeps Grover iteration counts from 0 through 4 by default. The circuit is transpiled for Garnet's connectivity and native gates, then sampled with Garnet's device model. The output includes ideal success probability, Garnet-model measured success rate, compiled depth, native `r` and `cz` gate counts, and the physical qubits selected for each circuit.
+
+For a shorter run, use `python grover_experiment.py --max-iterations 1 --shots 128`. This uses a local IQM device-model simulation, not an IBM backend or an IQM hardware run. Real Garnet hardware execution is deferred until access is available.
+
+For the default pair (`0x6`, `0x7`), a run with 512 shots and simulator seed 7 gave:
+
+| Grover iterations | Ideal success | Garnet-model success | Compiled depth | `r` gates | `cz` gates |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 0.0625 | 0.0742 | 2 | 4 | 0 |
+| 1 | 0.4727 | 0.1797 | 135 | 138 | 88 |
+| 2 | 0.9084 | 0.1602 | 317 | 297 | 191 |
+| 3 | 0.9613 | 0.0879 | 450 | 467 | 300 |
+| 4 | 0.5817 | 0.0664 | 608 | 642 | 412 |
+
+The ideal probability peaks at three iterations, as expected for 16 keys with one match. In this noisy model, one iteration gave the best observed success in this run; later rounds add enough gate errors to reduce it. The S-box is implemented as one Toffoli and two CNOT gates, reducing the three-iteration circuit from more than 1,300 CZ gates to about 300. These results are for IQM's simulated Garnet device model, not the live processor; the model's error profile is representative and does not track live calibration changes.
+
+### Links to Tutorials 1–5
+
+- **T1 (circuits, statevectors, and sampling):** The project builds Qiskit circuits, checks the oracle with an exact `Statevector`, and estimates measured success from repeated shots.
+- **T2 (noisy simulation):** The project compares an ideal result with noisy sampled results and records compiled gate counts. Its noisy run uses IQM's Garnet device model instead of T2's generic depolarizing example.
+- **T3 (Hamiltonians and Trotter simulation):** Not used directly; this project searches keys rather than simulating Hamiltonian evolution.
+- **T4 (VQE):** Not used directly; this project does not use a variational ansatz or classical optimizer.
+- **T5 (IQM Garnet and error mitigation):** The project now follows T5's `IQMFakeGarnet`, backend-aware `transpile`, native-gate counting, and backend `run` workflow. Readout mitigation, zero-noise extrapolation, and hardware execution are not implemented yet.
 
 ## Planned figures
 
@@ -114,8 +140,8 @@ A reproducible project that demonstrates recovery of a toy cipher key with Grove
 - NIST, [Post-Quantum Cryptography FAQ](https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/faqs) — discusses Grover's search advantage and practical considerations such as parallelization.
 - Markus Grassl et al., [Applying Grover's algorithm to AES: quantum resource estimates](https://arxiv.org/abs/1512.04965), 2015.
 - Samuel Jaques et al., [Implementing Grover oracles for quantum key search on AES and LowMC](https://arxiv.org/abs/1910.01700), 2019 — studies oracle depth and resource tradeoffs.
-- IBM Quantum, [Qiskit compiler documentation](https://quantum.cloud.ibm.com/docs/en/api/qiskit/compiler) and [local simulator guide](https://quantum.cloud.ibm.com/docs/en/guides/local-simulators).
+- Qiskit documentation, [compiler reference](https://quantum.cloud.ibm.com/docs/en/api/qiskit/compiler) and [local simulator guide](https://quantum.cloud.ibm.com/docs/en/guides/local-simulators). These describe the Qiskit software used with the IQM backend; they do not imply IBM hardware execution.
 
 ## Status
 
-The toy cipher and known pair are specified in [`Docs/toy-cipher-spec.md`](Docs/toy-cipher-spec.md). The interactive classical exhaustive-search baseline is implemented in [`classical_search.py`](classical_search.py): enter a 4-bit plaintext and its ciphertext in hexadecimal (`0`-`F`), or press Enter to use the example pair (`0x6`, `0x7`). It tries all 16 keys and reports the matching key. The reversible Qiskit phase oracle is implemented in [`quantum_oracle.py`](quantum_oracle.py); it accepts the same plaintext and ciphertext inputs and defaults. Run `python quantum_oracle.py` to validate all 16 key inputs in Qiskit's exact local statevector simulator. The course project outline in `Docs/` provides project prompts, but does not establish a grading rubric or fixed report format; confirm applicable deliverables with the course staff.
+The toy cipher and known pair are specified in [`Docs/toy-cipher-spec.md`](Docs/toy-cipher-spec.md). The interactive classical exhaustive-search baseline is implemented in [`classical_search.py`](classical_search.py): enter a 4-bit plaintext and its ciphertext in hexadecimal (`0`-`F`), or press Enter to use the example pair (`0x6`, `0x7`). It tries all 16 keys and reports the matching key. The reversible Qiskit phase oracle is implemented in [`quantum_oracle.py`](quantum_oracle.py); it accepts the same plaintext and ciphertext inputs and defaults. Run `python quantum_oracle.py` to validate all 16 key inputs in Qiskit's exact local statevector simulator. The ideal and IQM Fake Garnet iteration sweep is implemented in [`grover_experiment.py`](grover_experiment.py); live IQM hardware execution is deferred until access is available. The course project outline in `Docs/` provides project prompts, but does not establish a grading rubric or fixed report format; confirm applicable deliverables with the course staff.

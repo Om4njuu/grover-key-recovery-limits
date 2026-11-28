@@ -1,15 +1,13 @@
 """Build and exactly validate the reversible oracle for the toy cipher."""
 
-import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister
-from qiskit.circuit.library import DiagonalGate, UnitaryGate
+from qiskit.circuit.library import DiagonalGate
 from qiskit.quantum_info import Statevector
 
 from classical_search import (
     CIPHERTEXT,
     EXPECTED_KEY,
     PLAINTEXT,
-    SBOX,
     encrypt,
     read_nibble,
 )
@@ -18,12 +16,23 @@ NUM_BITS = 4
 VALIDATION_TOLERANCE = 1e-10
 
 
-def make_sbox_gate() -> UnitaryGate:
-    """Return the reversible basis permutation |x> -> |S(x)> for the 4-bit S-box."""
-    matrix = np.zeros((1 << NUM_BITS, 1 << NUM_BITS), dtype=complex)
-    for value, mapped in enumerate(SBOX):
-        matrix[mapped, value] = 1
-    return UnitaryGate(matrix, label="S")
+SBOX_OPERATIONS = (
+    ("ccx", 0, 1, 2),  # bit 2 ^= bit 0 AND bit 1
+    ("cx", 0, 1),      # bit 1 ^= bit 0
+    ("cx", 2, 3),      # bit 3 ^= bit 2
+)
+
+
+def apply_sbox(circuit: QuantumCircuit, work: QuantumRegister, inverse: bool = False) -> None:
+    """Apply S as a short reversible network of one Toffoli and two CNOTs."""
+    operations = reversed(SBOX_OPERATIONS) if inverse else SBOX_OPERATIONS
+    for operation in operations:
+        if operation[0] == "cx":
+            _, control, target = operation
+            circuit.cx(work[control], work[target])
+        else:
+            _, control_a, control_b, target = operation
+            circuit.ccx(work[control_a], work[control_b], work[target])
 
 
 def build_oracle(plaintext: int, ciphertext: int) -> QuantumCircuit:
@@ -38,14 +47,12 @@ def build_oracle(plaintext: int, ciphertext: int) -> QuantumCircuit:
     key = QuantumRegister(NUM_BITS, "key")
     work = QuantumRegister(NUM_BITS, "work")
     circuit = QuantumCircuit(key, work, name="toy_cipher_oracle")
-    sbox = make_sbox_gate()
-
     # Compute P XOR K into work, then reversibly evaluate S(P XOR K).
     for bit in range(NUM_BITS):
         if (plaintext >> bit) & 1:
             circuit.x(work[bit])
         circuit.cx(key[bit], work[bit])
-    circuit.append(sbox, work)
+    apply_sbox(circuit, work)
 
     # Flip the phase only when the computed ciphertext equals the target.
     phases = [1] * (1 << NUM_BITS)
@@ -53,7 +60,7 @@ def build_oracle(plaintext: int, ciphertext: int) -> QuantumCircuit:
     circuit.append(DiagonalGate(phases), work)
 
     # Uncompute the S-box result and restore the work register to |0000>.
-    circuit.append(sbox.inverse(), work)
+    apply_sbox(circuit, work, inverse=True)
     for bit in range(NUM_BITS):
         circuit.cx(key[bit], work[bit])
         if (plaintext >> bit) & 1:
