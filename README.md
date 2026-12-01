@@ -76,29 +76,21 @@ In short, the classical program searches and prints the answer. The quantum orac
 
 ## Grover iteration sweep
 
-Run `python grover_experiment.py` to compare exact ideal statevector probabilities with a local noisy simulation using IQM's `IQMFakeGarnet` backend. It asks for the same plaintext and ciphertext as the other scripts, then sweeps Grover iteration counts from 0 through 4 by default. The circuit is transpiled for Garnet's connectivity and native gates, then sampled with Garnet's device model. The output includes ideal success probability, Garnet-model measured success rate, compiled depth, native `r` and `cz` gate counts, and the physical qubits selected for each circuit.
+Run `python grover_experiment.py` to compare exact ideal statevector probabilities with a local noisy simulation using IQM's `IQMFakeGarnet` backend. It asks for the same plaintext and ciphertext as the other scripts, then runs a targeted set of 0, 1, 3, 9, and 15 Grover iterations by default. These counts compare the unamplified baseline, short runs, and later ideal peaks. To omit the deeper circuits for a quicker noisy run, use `python grover_experiment.py --iterations 0 1 3 --shots 512`. The circuit is transpiled for Garnet's connectivity and native gates, then sampled with Garnet's device model. The output includes ideal success, raw and readout-mitigated success with uncertainty estimates, compiled depth, native `r` and `cz` gate counts, and the physical qubits selected for each circuit.
 
-For a shorter run, use `python grover_experiment.py --max-iterations 1 --shots 128`. This uses a local IQM device-model simulation, not an IBM backend or an IQM hardware run. Real Garnet hardware execution is deferred until access is available.
+Readout mitigation calibrates the four measured key bits with `|0000>` and `|1111>` circuits on each selected physical layout, then inverts the resulting assignment matrix. It assumes independent readout errors across key bits. This corrects measurement errors only; gate errors in the Grover circuit remain. Raw success uses a binomial standard error. Mitigated uncertainty is estimated by bootstrapping both the algorithm counts and calibration counts 200 times. Calibration circuits use the same number of shots as each Grover circuit, so include their shots when reporting the experiment's total sampling cost.
 
-For the default pair (`0x6`, `0x7`), a run with 512 shots and simulator seed 7 gave:
+You can choose any nonnegative counts with `--iterations`, for example `python grover_experiment.py --iterations 0 1 3 9 15 --shots 512`. The older `--max-iterations N` option remains available and runs every count from 0 through N. This uses a local IQM device-model simulation, not an IBM backend or an IQM hardware run. Real Garnet hardware execution is deferred until access is available.
 
-| Grover iterations | Ideal success | Garnet-model success | Compiled depth | `r` gates | `cz` gates |
-|---:|---:|---:|---:|---:|---:|
-| 0 | 0.0625 | 0.0742 | 2 | 4 | 0 |
-| 1 | 0.4727 | 0.1797 | 135 | 138 | 88 |
-| 2 | 0.9084 | 0.1602 | 317 | 297 | 191 |
-| 3 | 0.9613 | 0.0879 | 450 | 467 | 300 |
-| 4 | 0.5817 | 0.0664 | 608 | 642 | 412 |
+For the default pair (`0x6`, `0x7`), the shorter command `python grover_experiment.py --iterations 0 1 3 --shots 512` gave the following run (simulator seed 7, transpiler seed 7):
 
-The ideal probability peaks at three iterations, as expected for 16 keys with one match. In this noisy model, one iteration gave the best observed success in this run; later rounds add enough gate errors to reduce it. The S-box is implemented as one Toffoli and two CNOT gates, reducing the three-iteration circuit from more than 1,300 CZ gates to about 300. These results are for IQM's simulated Garnet device model, not the live processor; the model's error profile is representative and does not track live calibration changes.
+| Iterations | Ideal | Raw success ± SE | Mitigated success ± bootstrap SE | Depth | `r` gates | `cz` gates |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0.0625 | 0.0703 ± 0.0113 | 0.0721 ± 0.0135 | 2 | 4 | 0 |
+| 1 | 0.4727 | 0.1914 ± 0.0174 | 0.2109 ± 0.0198 | 142 | 135 | 85 |
+| 3 | 0.9613 | 0.0762 ± 0.0117 | 0.0745 ± 0.0126 | 464 | 485 | 309 |
 
-### Links to Tutorials 1–5
-
-- **T1 (circuits, statevectors, and sampling):** The project builds Qiskit circuits, checks the oracle with an exact `Statevector`, and estimates measured success from repeated shots.
-- **T2 (noisy simulation):** The project compares an ideal result with noisy sampled results and records compiled gate counts. Its noisy run uses IQM's Garnet device model instead of T2's generic depolarizing example.
-- **T3 (Hamiltonians and Trotter simulation):** Not used directly; this project searches keys rather than simulating Hamiltonian evolution.
-- **T4 (VQE):** Not used directly; this project does not use a variational ansatz or classical optimizer.
-- **T5 (IQM Garnet and error mitigation):** The project now follows T5's `IQMFakeGarnet`, backend-aware `transpile`, native-gate counting, and backend `run` workflow. Readout mitigation, zero-noise extrapolation, and hardware execution are not implemented yet.
+The ideal probability is already high at three iterations and reaches a later peak near one at 15 iterations; standard Grover amplification is periodic, so success does not increase monotonically. In this noisy run, one iteration remained best. Readout mitigation's change is small compared with its uncertainty, and it does not correct the dominant gate errors. The S-box is implemented as one Toffoli and two CNOT gates, reducing the three-iteration circuit from more than 1,300 CZ gates to about 300. These results are for IQM's simulated Garnet device model, not the live processor; the model's error profile is representative and does not track live calibration changes.
 
 ## Planned figures
 
