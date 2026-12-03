@@ -4,7 +4,7 @@ from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit.library import DiagonalGate
 from qiskit.quantum_info import Statevector
 
-from classical_search import (
+from .classical_search import (
     CIPHERTEXT,
     EXPECTED_KEY,
     PLAINTEXT,
