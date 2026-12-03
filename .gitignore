@@ -53,6 +53,8 @@ coverage.xml
 cover/
 Docs/*.ipynb
 Docs/*.pptx
+Docs/*.csv
+Docs/*.png
 
 # Translations
 *.mo

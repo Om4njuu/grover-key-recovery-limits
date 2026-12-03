@@ -82,17 +82,25 @@ Readout mitigation calibrates the four measured key bits with `|0000>` and `|111
 
 You can choose any nonnegative counts with `--iterations`, for example `python grover_experiment.py --iterations 0 1 3 9 15 --shots 512`. Use `--seed N` to change the random shots; the transpiler seed stays fixed at 7 so layout selection stays controlled. The older `--max-iterations N` option remains available and runs every count from 0 through N. This uses a local IQM device-model simulation, not an IBM backend or an IQM hardware run. Real Garnet hardware execution is deferred until access is available.
 
-To compare layouts fairly, run `python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --seed 1`. It reports automatic placement and a shared initial placement side by side. The shared starting placement comes from the automatic one-iteration circuit (or the first nonzero count if 1 is not included). Routing can still move qubits during the circuit, so final mappings may differ; the output shows those mappings. To repeat with new simulated shots, rerun with `--seed 2`, `--seed 3`, and so on; keep the iteration counts, shots, and layout comparison the same. In one run, fixed-start success was 0.2012 at 1 iteration and 0.1230 at 3, compared with automatic-layout values 0.1758 and 0.0801. This is one noisy sample; repeat it before treating the difference as a stable layout advantage.
+To compare layouts fairly, run `python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --seed 1`. It reports automatic placement and a shared initial placement side by side. The shared starting placement comes from the automatic one-iteration circuit (or the first nonzero count if 1 is not included). Routing can still move qubits during the circuit, so final mappings may differ; the output shows those mappings. Repeating with seeds 1–15 changes the sampled shots while keeping iteration counts, shots, and transpiler seed (7) fixed.
 
-For the default pair (`0x6`, `0x7`), the shorter command `python grover_experiment.py --iterations 0 1 3 --shots 512` gave the following run (simulator seed 7, transpiler seed 7):
+### Results across 15 simulator seeds
 
-| Iterations | Ideal | Raw success ± SE | Mitigated success ± bootstrap SE | Depth | `r` gates | `cz` gates |
-|---:|---:|---:|---:|---:|---:|---:|
-| 0 | 0.0625 | 0.0703 ± 0.0113 | 0.0721 ± 0.0135 | 2 | 4 | 0 |
-| 1 | 0.4727 | 0.1914 ± 0.0174 | 0.2109 ± 0.0198 | 142 | 135 | 85 |
-| 3 | 0.9613 | 0.0762 ± 0.0117 | 0.0745 ± 0.0126 | 464 | 485 | 309 |
+For the default pair (`0x6`, `0x7`), automatic and fixed-start layouts were compared at 512 shots per circuit for seeds 1–15. The fixed layout uses the same initial physical-qubit placement for each iteration count; the transpiler may route qubits differently as the circuit runs. The table shows mean success across seeds and standard error (SE) across those 15 runs. Uncertainty is in percentage points (pp).
 
-The ideal probability is already high at three iterations and reaches a later peak near one at 15 iterations; standard Grover amplification is periodic, so success does not increase monotonically. In this noisy run, one iteration remained best. Readout mitigation's change is small compared with its uncertainty, and it does not correct the dominant gate errors. The S-box is implemented as one Toffoli and two CNOT gates, reducing the three-iteration circuit from more than 1,300 CZ gates to about 300. These results are for IQM's simulated Garnet device model, not the live processor; the model's error profile is representative and does not track live calibration changes.
+| Iterations | Ideal | Auto raw success | Fixed raw success | Auto CZ | Fixed CZ |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 6.25% | 6.37% ± 0.22 pp | 6.44% ± 0.30 pp | 0 | 0 |
+| 1 | 47.27% | 19.27% ± 0.36 pp | 18.93% ± 0.37 pp | 85 | 85 |
+| 3 | 96.13% | 9.39% ± 0.35 pp | 11.86% ± 0.36 pp | 309 | 282 |
+| 9 | 99.22% | 6.08% ± 0.27 pp | 6.39% ± 0.26 pp | 930 | 927 |
+| 15 | 99.96% | 6.37% ± 0.25 pp | 5.95% ± 0.24 pp | 1608 | 1611 |
+
+One Grover iteration gave the highest average noisy success in both layout conditions, about 19%. The ideal probability at 15 iterations is almost 100%, but the compiled circuit has roughly 1,600 CZ gates and noisy success is near the 6.25% random-guess baseline. At three iterations, the fixed-start layout averaged 11.86% versus 9.39% for automatic placement, used 27 fewer CZ gates, and had higher raw success in 13 of 15 seeds. This suggests placement can affect performance for this circuit, though the size of the benefit varies by seed.
+
+Readout mitigation modestly improved the seed-averaged one-iteration estimate: 19.27% to 20.73% for automatic placement and 18.93% to 20.35% for fixed-start placement. It corrects readout errors only, so gate errors remain and the improvement does not bring noisy results close to the ideal probabilities. The S-box is implemented as one Toffoli and two CNOT gates; this keeps the three-iteration circuit to about 300 CZ gates, compared with more than 1,300 in the earlier implementation. These are local IQM Fake Garnet simulations, not live hardware results.
+
+See the [15-seed comparison graph](Docs/grover_15_seed_comparison.png) and [summary data](Docs/grover_15_seed_summary.csv) for the plotted values and uncertainty estimates.
 
 ## Planned figures
 
