@@ -156,6 +156,35 @@ def bootstrap_mitigated_success(
     return float(np.std(samples, ddof=1))
 
 
+def calibrate_readout_layouts(compiled, backend, shots: int, seed: int):
+    """Calibrate key readout separately for each distinct compiled key layout."""
+    key_layouts = [
+        tuple(circuit.layout.final_index_layout()[:NUM_BITS]) for circuit in compiled
+    ]
+    unique_layouts = list(dict.fromkeys(key_layouts))
+    calibration_compiled = []
+    calibration_slices = {}
+    for layout in unique_layouts:
+        pair = transpile(
+            build_readout_calibration_circuits(),
+            backend=backend,
+            initial_layout=list(layout),
+            optimization_level=1,
+            seed_transpiler=7,
+        )
+        start = len(calibration_compiled)
+        calibration_compiled.extend(pair)
+        calibration_slices[layout] = (start, start + 1)
+    result = backend.run(
+        calibration_compiled, shots=shots, seed_simulator=seed
+    ).result()
+    calibration_counts = {
+        layout: (result.get_counts(indices[0]), result.get_counts(indices[1]))
+        for layout, indices in calibration_slices.items()
+    }
+    return key_layouts, calibration_counts
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Compare ideal and IQM Fake Garnet Grover simulations."
@@ -170,9 +199,19 @@ def main() -> None:
     )
     parser.add_argument("--shots", type=int, default=512,
                         help="noisy simulation shots per iteration count (default: 512)")
+    parser.add_argument(
+        "--seed", type=int, default=7,
+        help="random seed for noisy and calibration shots (default: 7)",
+    )
+    parser.add_argument(
+        "--compare-layouts", action="store_true",
+        help="compare automatic placement with a shared initial placement",
+    )
     args = parser.parse_args()
     if args.shots < 1:
         parser.error("shots must be positive")
+    if args.seed < 0:
+        parser.error("seed must be nonnegative")
     if args.max_iterations is not None:
         if args.max_iterations < 0:
             parser.error("max iterations must be nonnegative")
@@ -196,79 +235,106 @@ def main() -> None:
         build_grover_circuit(plaintext, ciphertext, iteration, measure=True)
         for iteration in iterations
     ]
-    compiled = transpile(
+    auto_compiled = transpile(
         circuits, backend=garnet, optimization_level=1, seed_transpiler=7
     )
-    noisy_result = garnet.run(
-        compiled, shots=args.shots, seed_simulator=7
-    ).result()
-
-    # Each compiled Grover circuit can be assigned a different physical layout.
-    # Calibrate the four measured key qubits once for every distinct layout.
-    key_layouts = [
-        tuple(circuit.layout.final_index_layout()[:NUM_BITS]) for circuit in compiled
-    ]
-    unique_layouts = list(dict.fromkeys(key_layouts))
-    calibration_compiled = []
-    calibration_slices = {}
-    for layout in unique_layouts:
-        pair = transpile(
-            build_readout_calibration_circuits(),
+    compiled_by_mode = {"auto": auto_compiled}
+    common_initial_layout = None
+    if args.compare_layouts:
+        reference_index = iterations.index(1) if 1 in iterations else next(
+            (i for i, count in enumerate(iterations) if count > 0), 0
+        )
+        reference = auto_compiled[reference_index]
+        initial_map = reference.layout.initial_layout.get_virtual_bits()
+        common_initial_layout = [
+            initial_map[qubit] for qubit in circuits[reference_index].qubits
+        ]
+        compiled_by_mode["fixed"] = transpile(
+            circuits,
             backend=garnet,
-            initial_layout=list(layout),
+            initial_layout=common_initial_layout,
             optimization_level=1,
             seed_transpiler=7,
         )
-        start = len(calibration_compiled)
-        calibration_compiled.extend(pair)
-        calibration_slices[layout] = (start, start + 1)
-    calibration_result = garnet.run(
-        calibration_compiled, shots=args.shots, seed_simulator=17
-    ).result()
-    calibration_counts = {
-        layout: (
-            calibration_result.get_counts(indices[0]),
-            calibration_result.get_counts(indices[1]),
+
+    results_by_mode = {
+        mode: garnet.run(
+            compiled, shots=args.shots, seed_simulator=args.seed
+        ).result()
+        for mode, compiled in compiled_by_mode.items()
+    }
+    calibration_by_mode = {
+        mode: calibrate_readout_layouts(
+            compiled, garnet, args.shots, seed=args.seed + 10_000
         )
-        for layout, indices in calibration_slices.items()
+        for mode, compiled in compiled_by_mode.items()
     }
 
     print(f"\nMatching key(s): {', '.join(f'0x{k:X}' for k in matching_keys)}")
     print(f"Backend model: IQMFakeGarnet; shots={args.shots}")
-    print("\n iter | ideal | raw success +/- SE | mitigated +/- bootstrap SE | depth | r | CZ")
-    print("------+-------+-------------------+----------------------------+-------+---+---")
+    print(f"Seeds: simulator={args.seed}, calibration={args.seed + 10_000}, "
+          "transpiler=7")
+    if common_initial_layout is not None:
+        names = [garnet.index_to_qubit_name(index) for index in common_initial_layout]
+        print("Shared starting layout [key0..key3, work0..work3] -> "
+              + ", ".join(names))
 
-    for result_index, (iteration, circuit) in enumerate(zip(iterations, compiled)):
-        counts = noisy_result.get_counts(result_index)
-        raw_probabilities = counts_to_probabilities(counts)
-        corrected_probabilities = mitigate_readout(
-            counts, readout_matrix(*calibration_counts[key_layouts[result_index]])
-        )
-        raw_success = sum(raw_probabilities[key] for key in matching_keys)
-        mitigated_success = sum(corrected_probabilities[key] for key in matching_keys)
-        raw_error = (raw_success * (1 - raw_success) / args.shots) ** 0.5
-        mitigated_error = bootstrap_mitigated_success(
-            counts,
-            calibration_counts[key_layouts[result_index]],
-            matching_keys,
-            seed=100 + iteration,
-        )
-        ideal_success = ideal_success_probability(
-            plaintext, ciphertext, iteration, matching_keys
-        )
-        op_counts = circuit.count_ops()
-        r_count = op_counts.get("r", 0)
-        cz_count = op_counts.get("cz", 0)
-        print(f"{iteration:5d} | {ideal_success:5.4f} | "
-              f"{raw_success:.4f} +/- {raw_error:.4f} | "
-              f"{mitigated_success:.4f} +/- {mitigated_error:.4f} | "
-              f"{circuit.depth():5d} | {r_count:3d} | {cz_count:3d}")
-        physical_qubits = [
-            garnet.index_to_qubit_name(index)
-            for index in circuit.layout.final_index_layout()
-        ]
-        print("       logical [key0..key3, work0..work3] -> "
-              + ", ".join(physical_qubits))
+    headers = (
+        "iter", "layout", "ideal", "raw success +/- SE",
+        "mitigated success +/- bootstrap SE", "depth", "r", "CZ",
+    )
+    rows = []
+    layout_lines = []
+    for mode, compiled in compiled_by_mode.items():
+        noisy_result = results_by_mode[mode]
+        key_layouts, calibration_counts = calibration_by_mode[mode]
+        for result_index, (iteration, circuit) in enumerate(zip(iterations, compiled)):
+            counts = noisy_result.get_counts(result_index)
+            raw_probabilities = counts_to_probabilities(counts)
+            layout = key_layouts[result_index]
+            layout_calibration = calibration_counts[layout]
+            corrected_probabilities = mitigate_readout(
+                counts, readout_matrix(*layout_calibration)
+            )
+            raw_success = sum(raw_probabilities[key] for key in matching_keys)
+            mitigated_success = sum(corrected_probabilities[key] for key in matching_keys)
+            raw_error = (raw_success * (1 - raw_success) / args.shots) ** 0.5
+            mitigated_error = bootstrap_mitigated_success(
+                counts, layout_calibration, matching_keys,
+                seed=args.seed + 100 + iteration,
+            )
+            ideal_success = ideal_success_probability(
+                plaintext, ciphertext, iteration, matching_keys
+            )
+            op_counts = circuit.count_ops()
+            rows.append((
+                str(iteration), mode, f"{ideal_success:.4f}",
+                f"{raw_success:.4f} +/- {raw_error:.4f}",
+                f"{mitigated_success:.4f} +/- {mitigated_error:.4f}",
+                str(circuit.depth()), str(op_counts.get("r", 0)),
+                str(op_counts.get("cz", 0)),
+            ))
+            physical_qubits = [
+                garnet.index_to_qubit_name(index)
+                for index in circuit.layout.final_index_layout()
+            ]
+            layout_lines.append(
+                f"{mode} iter {iteration}: " + ", ".join(physical_qubits)
+            )
+
+    widths = [max(len(header), *(len(row[i]) for row in rows)) for i, header in enumerate(headers)]
+    print()
+    print("| " + " | ".join(
+        header.ljust(width) for header, width in zip(headers, widths)
+    ) + " |")
+    print("|" + "|".join("-" * (width + 2) for width in widths) + "|")
+    for row in rows:
+        print("| " + " | ".join(
+            value.rjust(width) for value, width in zip(row, widths)
+        ) + " |")
+    print("\nFinal logical-to-device mappings:")
+    for line in layout_lines:
+        print("  " + line)
 
     print("\nReadout mitigation uses |0000> and |1111> calibration circuits and assumes "
           "independent key-bit readout errors.")
