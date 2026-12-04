@@ -55,6 +55,7 @@ Docs/*.ipynb
 Docs/*.pptx
 Docs/*.csv
 Docs/*.png
+result/
 
 # Translations
 *.mo

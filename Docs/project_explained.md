@@ -165,6 +165,14 @@ python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 -
 
 This writes `docs/grover_batch_results.csv` (one row per seed, iteration, and layout) and `docs/grover_batch_summary.csv` (averages and between-seed uncertainty). It saves a checkpoint after each finished seed. If the run stops, repeat the same command with `--resume` to skip completed seeds. Keep the settings the same when resuming. Use `--bootstrap-resamples 50` to make the uncertainty calculation faster; the default is 200. Keep the laptop plugged in and set it so it does not sleep during the run, or the sweep will pause.
 
+To check every plaintext and ciphertext pair (`0x0`–`0xF` for each), add `--all-pairs`. This is 256 pairs, so start with fewer seeds and use separate CSV names:
+
+```powershell
+python grover_batch_experiment.py --all-pairs --seeds 1-5 --iterations 0 1 3 --shots 512 --compare-layouts --output docs/all_pairs_results.csv --summary-output docs/all_pairs_summary.csv
+```
+
+The CSVs include the plaintext and ciphertext for each row. The program prints a maximum work estimate before starting and saves progress after every pair/seed. Add `--resume` to the same command if it stops. A 100-seed sweep across all 256 pairs is extremely large; screen all pairs first, then repeat selected pairs with more seeds.
+
 ## How to read the result table
 
 Each row is one chosen Grover iteration count and layout. The table compares how often the correct key appeared with how large the compiled circuit was.
