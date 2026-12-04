@@ -143,6 +143,7 @@ This example maps the 8 logical qubits onto 8 selected model qubits. It is not a
 | [`src/quantum_oracle.py`](../src/quantum_oracle.py) | Builds the reversible key-checking circuit, marks matches by a phase flip, validates every key in an exact simulator, and provides an interactive prompt. |
 | [`src/grover_circuit.py`](../src/grover_circuit.py) | Builds the starting superposition, repeats oracle plus diffuser, and calculates ideal success. |
 | [`src/readout_mitigation.py`](../src/readout_mitigation.py) | Runs readout calibration, corrects measured probabilities, and estimates uncertainty by resampling. |
+| [`src/fake_backend_runner.py`](../src/fake_backend_runner.py) | Runs circuits with Fake Garnet's noise model and forwards the simulator seed to Aer. |
 | [`grover_experiment.py`](../grover_experiment.py) | The experiment driver: reads options, compiles circuits, runs the noisy model, and prints results. |
 
 Run commands from the project root (the folder containing `grover_experiment.py`):
@@ -176,7 +177,7 @@ Each row is one chosen Grover iteration count and layout. The table compares how
 
 ## What the 15-seed results say
 
-The reported study used seeds 1–15 and 512 shots per circuit for each seed. A shot is one circuit run and one measured key. The table below reports seed-averaged raw success; uncertainty is the standard error across seeds, in percentage points (`pp`).
+The earlier study used 15 runs with 512 shots per circuit. At that time, the installed IQM fake-backend `run()` method dropped the `seed_simulator` option, so those runs were not controlled or repeatable by the printed seed values. The table below is still an average across 15 independent random runs, but it should be regenerated before making seed-specific claims. The fixed runner now explicitly passes the seed to Aer. A shot is one circuit run and one measured key; uncertainty is the standard error across runs, in percentage points (`pp`).
 
 | Grover rounds | Ideal | Automatic raw success | Fixed-start raw success | CZ gates, auto/fixed |
 |---:|---:|---:|---:|---:|
@@ -191,6 +192,21 @@ One round had the highest average noisy success, about 19%. At 15 rounds, ideal 
 At three rounds, fixed-start placement averaged 11.86% versus 9.39% for auto, used 27 fewer CZ gates, and had higher raw success in 13 of 15 seeds. That suggests placement affects this circuit, but does not prove fixed placement is always better.
 
 See the [15-seed graph](grover_15_seed_comparison.png) and [summary CSV](grover_15_seed_summary.csv).
+
+## Latest reproducible check: seed 14
+
+After fixing seed handling, this run used simulator seed 14, calibration seed 10014, transpiler seed 7, and 512 shots. It tested iterations 0, 1, and 3. This is a **single run**, not a new average across many seeds.
+
+| Rounds | Layout | Ideal | Raw success +/- SE | Mitigated +/- bootstrap SE | Depth | r | CZ |
+|---:|:---|---:|---:|---:|---:|---:|---:|
+| 0 | auto | 6.25% | 7.23% +/- 1.14 pp | 7.37% +/- 1.25 pp | 2 | 4 | 0 |
+| 1 | auto | 47.27% | **21.88% +/- 1.83 pp** | **23.90% +/- 2.15 pp** | 142 | 135 | 85 |
+| 3 | auto | 96.13% | 8.98% +/- 1.26 pp | 9.09% +/- 1.41 pp | 464 | 485 | 309 |
+| 0 | fixed | 6.25% | 6.45% +/- 1.09 pp | 6.48% +/- 1.28 pp | 2 | 4 | 0 |
+| 1 | fixed | 47.27% | 17.58% +/- 1.68 pp | 18.82% +/- 1.87 pp | 140 | 137 | 85 |
+| 3 | fixed | 96.13% | 8.98% +/- 1.26 pp | 9.22% +/- 1.50 pp | 456 | 430 | 282 |
+
+The strongest measured result in the controlled spot-checks so far is one round with auto layout: **21.88% raw success**. Readout correction estimates **23.90%**. That is one sample of 512 shots, not a final average or proof that auto is always better. The full iteration sweep still needs to be repeated with seed forwarding enabled.
 
 ## Readout mitigation, in simple terms
 

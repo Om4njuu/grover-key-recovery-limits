@@ -2,6 +2,7 @@
 
 from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister, transpile
 
+from .fake_backend_runner import run_seeded
 from .quantum_oracle import NUM_BITS
 
 
@@ -127,9 +128,9 @@ def calibrate_readout_layouts(compiled, backend, shots: int, seed: int):
         start = len(calibration_compiled)
         calibration_compiled.extend(pair)
         calibration_slices[layout] = (start, start + 1)
-    result = backend.run(
-        calibration_compiled, shots=shots, seed_simulator=seed
-    ).result()
+    result = run_seeded(
+        backend, calibration_compiled, shots=shots, seed=seed
+    )
     calibration_counts = {
         layout: (result.get_counts(indices[0]), result.get_counts(indices[1]))
         for layout, indices in calibration_slices.items()

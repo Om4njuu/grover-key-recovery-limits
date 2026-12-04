@@ -6,6 +6,7 @@ from qiskit import transpile
 from iqm.qiskit_iqm.fake_backends.fake_garnet import IQMFakeGarnet
 
 from src.classical_search import CIPHERTEXT, PLAINTEXT, exhaustive_search, read_nibble
+from src.fake_backend_runner import run_seeded
 from src.grover_circuit import build_grover_circuit, ideal_success_probability
 from src.readout_mitigation import (
     bootstrap_mitigated_success,
@@ -92,7 +93,7 @@ def compile_circuits(plaintext, ciphertext, iterations, backend, compare_layouts
 def simulate_and_calibrate(compiled_by_mode, backend, shots, seed):
     """Run each compiled layout and gather its readout calibration data."""
     results_by_mode = {
-        mode: backend.run(compiled, shots=shots, seed_simulator=seed).result()
+        mode: run_seeded(backend, compiled, shots=shots, seed=seed)
         for mode, compiled in compiled_by_mode.items()
     }
     calibration_by_mode = {

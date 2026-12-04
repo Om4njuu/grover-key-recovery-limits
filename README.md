@@ -78,7 +78,7 @@ In short, the classical program searches and prints the answer. The quantum orac
 
 Run `python grover_experiment.py` from the project root to compare exact ideal statevector probabilities with a local noisy simulation using IQM's `IQMFakeGarnet` backend. It asks for the same plaintext and ciphertext as the other scripts, then runs a targeted set of 0, 1, 3, 9, and 15 Grover iterations by default. These counts compare the unamplified baseline, short runs, and later ideal peaks. To omit the deeper circuits for a quicker noisy run, use `python grover_experiment.py --iterations 0 1 3 --shots 512`. The circuit is transpiled for Garnet's connectivity and native gates, then sampled with Garnet's device model. The output includes ideal success, raw and readout-mitigated success with uncertainty estimates, compiled depth, native `r` and `cz` gate counts, and the physical qubits selected for each circuit.
 
-The implementation is split into focused files: [`src/grover_circuit.py`](src/grover_circuit.py) builds the key-superposition, oracle/diffuser circuit and computes ideal success; [`src/readout_mitigation.py`](src/readout_mitigation.py) handles calibration circuits, readout correction, and bootstrap uncertainty; [`grover_experiment.py`](grover_experiment.py) handles command-line options, compilation, simulation, and printed results.
+The implementation is split into focused files: [`src/grover_circuit.py`](src/grover_circuit.py) builds the key-superposition, oracle/diffuser circuit and computes ideal success; [`src/readout_mitigation.py`](src/readout_mitigation.py) handles calibration circuits, readout correction, and bootstrap uncertainty; [`src/fake_backend_runner.py`](src/fake_backend_runner.py) runs the Fake Garnet noise model through Aer with the simulator seed explicitly applied; [`grover_experiment.py`](grover_experiment.py) handles command-line options, compilation, simulation, and printed results. The seed helper is needed because the installed IQM fake-backend `run()` method forwards the shot count but drops `seed_simulator`.
 
 Readout mitigation calibrates the four measured key bits with `|0000>` and `|1111>` circuits on each selected physical layout, then inverts the resulting assignment matrix. It assumes independent readout errors across key bits. This corrects measurement errors only; gate errors in the Grover circuit remain. Raw success uses a binomial standard error. Mitigated uncertainty is estimated by bootstrapping both the algorithm counts and calibration counts 200 times. Calibration circuits use the same number of shots as each Grover circuit, so include their shots when reporting the experiment's total sampling cost.
 
@@ -86,9 +86,9 @@ You can choose any nonnegative counts with `--iterations`, for example `python g
 
 To compare layouts fairly, run `python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --seed 1`. It reports automatic placement and a shared initial placement side by side. The shared starting placement comes from the automatic one-iteration circuit (or the first nonzero count if 1 is not included). Routing can still move qubits during the circuit, so final mappings may differ; the output shows those mappings. Repeating with seeds 1–15 changes the sampled shots while keeping iteration counts, shots, and transpiler seed (7) fixed.
 
-### Results across 15 simulator seeds
+### Previous results across 15 simulator runs
 
-For the default pair (`0x6`, `0x7`), automatic and fixed-start layouts were compared at 512 shots per circuit for seeds 1–15. The fixed layout uses the same initial physical-qubit placement for each iteration count; the transpiler may route qubits differently as the circuit runs. The table shows mean success across seeds and standard error (SE) across those 15 runs. Uncertainty is in percentage points (pp).
+These runs were collected before the seed-forwarding fix above. The backend ignored `seed_simulator`, so they are 15 separate random runs, not reproducible runs controlled by seed values 1–15. The averages still summarize those 15 samples, but rerun the sweep with the fixed runner before using seed-specific comparisons. For the default pair (`0x6`, `0x7`), automatic and fixed-start layouts were compared at 512 shots per circuit. The fixed layout uses the same initial physical-qubit placement for each iteration count; the transpiler may route qubits differently as the circuit runs. The table shows mean success across the 15 runs and standard error (SE). Uncertainty is in percentage points (pp).
 
 | Iterations | Ideal | Auto raw success | Fixed raw success | Auto CZ | Fixed CZ |
 |---:|---:|---:|---:|---:|---:|
@@ -101,6 +101,21 @@ For the default pair (`0x6`, `0x7`), automatic and fixed-start layouts were comp
 One Grover iteration gave the highest average noisy success in both layout conditions, about 19%. The ideal probability at 15 iterations is almost 100%, but the compiled circuit has roughly 1,600 CZ gates and noisy success is near the 6.25% random-guess baseline. At three iterations, the fixed-start layout averaged 11.86% versus 9.39% for automatic placement, used 27 fewer CZ gates, and had higher raw success in 13 of 15 seeds. This suggests placement can affect performance for this circuit, though the size of the benefit varies by seed.
 
 Readout mitigation modestly improved the seed-averaged one-iteration estimate: 19.27% to 20.73% for automatic placement and 18.93% to 20.35% for fixed-start placement. It corrects readout errors only, so gate errors remain and the improvement does not bring noisy results close to the ideal probabilities. The S-box is implemented as one Toffoli and two CNOT gates; this keeps the three-iteration circuit to about 300 CZ gates, compared with more than 1,300 in the earlier implementation. These are local IQM Fake Garnet simulations, not live hardware results.
+
+### Latest reproducible spot-check: seed 14
+
+After fixing seed forwarding, this run used simulator seed 14, calibration seed 10014, transpiler seed 7, and 512 shots. It tests iterations 0, 1, and 3 only; it is not a full sweep.
+
+| Iterations | Layout | Ideal | Raw success +/- SE | Mitigated +/- bootstrap SE | Depth | r | CZ |
+|---:|:---|---:|---:|---:|---:|---:|---:|
+| 0 | auto | 6.25% | 7.23% +/- 1.14 pp | 7.37% +/- 1.25 pp | 2 | 4 | 0 |
+| 1 | auto | 47.27% | **21.88% +/- 1.83 pp** | **23.90% +/- 2.15 pp** | 142 | 135 | 85 |
+| 3 | auto | 96.13% | 8.98% +/- 1.26 pp | 9.09% +/- 1.41 pp | 464 | 485 | 309 |
+| 0 | fixed | 6.25% | 6.45% +/- 1.09 pp | 6.48% +/- 1.28 pp | 2 | 4 | 0 |
+| 1 | fixed | 47.27% | 17.58% +/- 1.68 pp | 18.82% +/- 1.87 pp | 140 | 137 | 85 |
+| 3 | fixed | 96.13% | 8.98% +/- 1.26 pp | 9.22% +/- 1.50 pp | 456 | 430 | 282 |
+
+Among the controlled spot-checks completed so far, the highest raw success is seed 14, one iteration, automatic layout: **21.88%**. The readout-corrected estimate is **23.90%**. These are results from one 512-shot run, not an average across seeds; rerun the full iteration sweep before making a final overall claim.
 
 See the [15-seed comparison graph](docs/grover_15_seed_comparison.png) and [summary data](docs/grover_15_seed_summary.csv) for the plotted values and uncertainty estimates.
 
