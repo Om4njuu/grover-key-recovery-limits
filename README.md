@@ -80,6 +80,14 @@ Run `python grover_experiment.py` from the project root to compare exact ideal s
 
 The implementation is split into focused files: [`src/grover_circuit.py`](src/grover_circuit.py) builds the key-superposition, oracle/diffuser circuit and computes ideal success; [`src/readout_mitigation.py`](src/readout_mitigation.py) handles calibration circuits, readout correction, and bootstrap uncertainty; [`src/fake_backend_runner.py`](src/fake_backend_runner.py) runs the Fake Garnet noise model through Aer with the simulator seed explicitly applied; [`grover_experiment.py`](grover_experiment.py) handles command-line options, compilation, simulation, and printed results. The seed helper is needed because the installed IQM fake-backend `run()` method forwards the shot count but drops `seed_simulator`.
 
+For unattended multi-seed runs, use [`grover_batch_experiment.py`](grover_batch_experiment.py). It compiles the chosen circuits once, runs each seed without prompts, checkpoints completed results, and writes a per-seed CSV plus a mean/uncertainty summary CSV. For example, from the project root:
+
+```powershell
+python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
+```
+
+By default this writes `docs/grover_batch_results.csv` and `docs/grover_batch_summary.csv`. If the run is interrupted, repeat the same command with `--resume`; completed seeds are skipped. The default bootstrap uses 200 resamples per row. You can lower the computation time with `--bootstrap-resamples 50`, but keep that value the same when resuming. Change one setting at a time; resuming requires the same plaintext, ciphertext, iterations, shots, layout setting, and bootstrap count. The runner stops at the first failed seed after recording it in `docs/grover_batch_results_errors.csv`, so a systemic failure does not consume the rest of the batch.
+
 Readout mitigation calibrates the four measured key bits with `|0000>` and `|1111>` circuits on each selected physical layout, then inverts the resulting assignment matrix. It assumes independent readout errors across key bits. This corrects measurement errors only; gate errors in the Grover circuit remain. Raw success uses a binomial standard error. Mitigated uncertainty is estimated by bootstrapping both the algorithm counts and calibration counts 200 times. Calibration circuits use the same number of shots as each Grover circuit, so include their shots when reporting the experiment's total sampling cost.
 
 You can choose any nonnegative counts with `--iterations`, for example `python grover_experiment.py --iterations 0 1 3 9 15 --shots 512`. Use `--seed N` to change the random shots; the transpiler seed stays fixed at 7 so layout selection stays controlled. The older `--max-iterations N` option remains available and runs every count from 0 through N. This uses a local IQM device-model simulation, not an IBM backend or an IQM hardware run. Real Garnet hardware execution is deferred until access is available.
@@ -138,8 +146,18 @@ The intended implementation framework is Qiskit. Use an ideal local simulator fo
 3. **Build the classical baseline.** Exhaustively search the toy key space and confirm the expected key is recovered.
 4. **Build and validate the quantum oracle.** Check that exactly the intended candidate key or keys are marked; verify reversible computation and uncomputation.
 5. **Run ideal Grover simulations.** Sweep iteration counts and compare observed probabilities with theoretical predictions.
-6. **Add noise and hardware constraints.** Transpile for a representative device target, collect circuit resources, then test noisy simulation and hardware if available.
-7. **Analyze and present results.** Generate the figures, explain the practical limits observed, and clearly state what the toy experiment does and does not show.
+6. **Finish the corrected Fake Garnet comparison.** Repeat the chosen seeds and iteration counts after the seed-forwarding fix. Compare averages and uncertainty for auto and fixed layouts; keep this as the stable baseline.
+7. **Prepare a real Garnet pilot, if access is granted.** Use the actual backend target to re-transpile the circuits, inspect the native gates, qubit mapping, and depth, then run only a small pilot first. Fake Garnet mappings and gate counts are not guaranteed to match the live device.
+8. **Expand the hardware study only after the pilot works.** Start with iteration 0 and 1 at 512 shots per circuit. If submission, measurement order, and results look sensible and budget allows, add iteration 3; then compare layouts and increase shots for the final measurements.
+9. **Analyze and present results.** Keep Fake Garnet and live-hardware results separate. Compare ideal, noisy-model, and hardware success with circuit resources and uncertainties, and state what the toy experiment can and cannot show.
+
+### When and how to move from Fake Garnet to real hardware
+
+Do the hardware work **after** the corrected seed sweep establishes a reproducible simulation baseline and **before** writing final conclusions. First confirm access to a real IQM Garnet backend and its current calibration set. The current experiment runner explicitly constructs `IQMFakeGarnet` and uses a local Aer noise model, so hardware execution needs a separate backend connection and a hardware-safe run path; changing only the backend name is not enough.
+
+For the first pilot, use one layout condition and compare iteration 0 (baseline) with iteration 1 (the strongest current ideal/noisy compromise). Begin at 512 shots per circuit. Check that the submitted circuit is accepted, the four key bits are interpreted in the expected order, and the measured baseline and Grover result are returned. Then add iteration 3 if the pilot succeeds and the hardware budget allows. Collect readout-calibration circuits for every distinct physical key layout used; the project currently uses `|0000>` and `|1111>` for each layout. Only after that pilot should the full auto-versus-fixed layout study or larger shot counts be scheduled.
+
+The current full comparison (`--iterations 0 1 3 --compare-layouts`) contains 6 Grover circuits. Based on the layouts shown in the latest run, it needs 10 calibration circuits (two for each of five distinct key layouts), or 16 circuits total at 512 shots each. The current program groups these as four submissions with 3, 3, 6, and 4 circuits. IQM supports circuit batches with a shared shot count, but actual job limits and access depend on the service/account; confirm those before submission. See the [IQM Qiskit hardware and batch execution guide](https://docs.iqm.tech/iqm-client/user_guide_qiskit.html).
 
 ## Expected final achievement
 

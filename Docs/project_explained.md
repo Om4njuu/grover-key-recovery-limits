@@ -145,6 +145,7 @@ This example maps the 8 logical qubits onto 8 selected model qubits. It is not a
 | [`src/readout_mitigation.py`](../src/readout_mitigation.py) | Runs readout calibration, corrects measured probabilities, and estimates uncertainty by resampling. |
 | [`src/fake_backend_runner.py`](../src/fake_backend_runner.py) | Runs circuits with Fake Garnet's noise model and forwards the simulator seed to Aer. |
 | [`grover_experiment.py`](../grover_experiment.py) | The experiment driver: reads options, compiles circuits, runs the noisy model, and prints results. |
+| [`grover_batch_experiment.py`](../grover_batch_experiment.py) | Runs many seeds without prompts, checkpoints each completed seed, and saves detailed and summary CSV files. |
 
 Run commands from the project root (the folder containing `grover_experiment.py`):
 
@@ -155,6 +156,14 @@ python grover_experiment.py
 ```
 
 Press Enter at the plaintext and ciphertext prompts to use `0x6` and `0x7`.
+
+For a long, unattended sweep, run from the project root:
+
+```powershell
+python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
+```
+
+This writes `docs/grover_batch_results.csv` (one row per seed, iteration, and layout) and `docs/grover_batch_summary.csv` (averages and between-seed uncertainty). It saves a checkpoint after each finished seed. If the run stops, repeat the same command with `--resume` to skip completed seeds. Keep the settings the same when resuming. Use `--bootstrap-resamples 50` to make the uncertainty calculation faster; the default is 200. Keep the laptop plugged in and set it so it does not sleep during the run, or the sweep will pause.
 
 ## How to read the result table
 
@@ -241,3 +250,14 @@ python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --s
 ```
 
 For a fair comparison, change one setting at a time and repeat over multiple seeds. Report the average and uncertainty rather than choosing only the single best seed.
+
+## When to move from Fake Garnet to real hardware
+
+The recommended order is:
+
+1. **First finish the corrected simulation comparison.** Repeat the selected seeds after the seed-forwarding fix and compare averages and uncertainty for the same iteration counts and layouts. This gives a stable Fake Garnet baseline.
+2. **Then prepare the hardware version.** Do this before writing final conclusions, once access to a real IQM Garnet backend is confirmed. The current runner explicitly creates `IQMFakeGarnet` and uses local Aer simulation, so it needs a separate real-backend connection and submission path. Do not expect Fake Garnet's exact qubit mappings or gate counts to carry over.
+3. **Start with a small pilot.** Use one layout condition, iteration 0 and iteration 1, and 512 shots per circuit. Confirm the transpiled circuit is accepted, the four key bits are read in the expected order, and the measured outputs are sensible. Add iteration 3 only after that works and if the hardware budget allows.
+4. **Expand after the pilot.** Add readout calibration for each distinct physical key layout. Then compare auto and fixed layouts and raise shots if access and runtime allow. Keep live-device results separate from Fake Garnet results.
+
+For the current `0 1 3 --compare-layouts` experiment, there are 6 Grover circuits. Based on the latest mappings, five distinct key layouts need two calibration circuits each, for **16 circuits total**. At 512 shots each, that is **8,192 circuit shots**. The current code groups these into four submissions containing 3, 3, 6, and 4 circuits. IQM supports batching circuits that share a shot count, but actual job limits depend on the service and account. Before submission, confirm the available backend/calibration set and inspect the circuits transpiled for that real backend. See the [IQM Qiskit hardware and batch execution guide](https://docs.iqm.tech/iqm-client/user_guide_qiskit.html).

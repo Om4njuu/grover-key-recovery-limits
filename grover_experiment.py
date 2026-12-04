@@ -108,6 +108,7 @@ def simulate_and_calibrate(compiled_by_mode, backend, shots, seed):
 def collect_result_rows(
     iterations, matching_keys, compiled_by_mode, results_by_mode,
     calibration_by_mode, backend, plaintext, ciphertext, shots, seed,
+    bootstrap_resamples=200,
 ):
     """Calculate success and resource metrics for all rows in the table."""
     headers = (
@@ -135,6 +136,7 @@ def collect_result_rows(
             mitigated_error = bootstrap_mitigated_success(
                 counts, layout_calibration, matching_keys,
                 seed=seed + 100 + iteration,
+                resamples=bootstrap_resamples,
             )
             ideal_success = ideal_success_probability(
                 plaintext, ciphertext, iteration, matching_keys
