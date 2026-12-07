@@ -39,6 +39,30 @@ python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --s
 
 The classical program checks all 16 keys. The oracle program validates all 16 basis-key inputs with an exact statevector simulation. The experiment runner compares ideal success with noisy Fake Garnet results. Press Enter at the plaintext and ciphertext prompts to use `0x6` and `0x7`.
 
+## Optional IQM Garnet hardware pilot
+
+The batch study used Fake Garnet, not the physical device. To make a small real-device comparison, `grover_hardware_pilot.py` compiles the example pair `0x6 -> 0x7` at zero and one Grover iterations, holds the same four physical key qubits for both circuits, and prepares `|0000>` and `|1111>` readout calibration circuits. It follows the Resonance setup in [the example notebook](docs/qiskit_sample_notebook.ipynb). The pair's matching key is `0xB`.
+
+The first command only connects and compiles; it does not queue a job:
+
+```powershell
+python -m pip install -U "iqm-client[qiskit]" matplotlib
+$env:IQM_RESONANCE_TOKEN = "your-token"
+python grover_hardware_pilot.py
+```
+
+After reviewing the printed backend, placement, depths, and shot estimate, submit the pilot explicitly:
+
+```powershell
+python grover_hardware_pilot.py --submit
+```
+
+It submits four circuits at 512 shots each (2,048 shots total, including calibration) and writes raw and readout-mitigated success, a CSV, and the standard experiment plot under `docs/hardware_pilot/`. Pass `--use-timeslot` only when running in a booked Resonance timeslot. The Resonance token is read from `IQM_RESONANCE_TOKEN` or prompted securely; do not put it in source code.
+
+The all-pairs seed 1–100 study found one Grover iteration strongest among 0, 1, and 3 for every pair on Fake Garnet. This pilot checks whether the expected one-round improvement over the 6.25% guessing baseline appears on physical Garnet for the project's representative cipher pair. Simulator seeds do not transfer to hardware: device jobs are sampled measurements subject to current calibration and drift. Treat this as a first hardware check, then repeat at higher shots or on another day if the result is promising; it is not a hardware-wide conclusion or a full 256-pair replication.
+
+Each experiment automatically saves a success-by-iteration plot as PNG and SVG. The interactive runner defaults to `docs/`; the batch runner defaults to the detailed CSV's folder. With `--compare-layouts`, a fixed-versus-auto plot is also saved. Use `--plot-dir PATH` to choose another folder. Matplotlib is required for plots; install it with `python -m pip install matplotlib` if it is missing.
+
 ### Run a batch of seeds
 
 The batch runner saves detailed per-seed results and summary CSVs, checkpointing as it goes. Example:
@@ -47,7 +71,7 @@ The batch runner saves detailed per-seed results and summary CSVs, checkpointing
 python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
 ```
 
-To resume an interrupted run, repeat the same command with `--resume`. Keep the plaintext, ciphertext, iterations, shots, layout setting, and bootstrap count unchanged when resuming. Use `--output` and `--summary-output` to choose different CSV paths.
+To resume an interrupted run, repeat the same command with `--resume`. Keep the plaintext, ciphertext, iterations, shots, layout setting, and bootstrap count unchanged when resuming. Use `--output` and `--summary-output` to choose different CSV paths. After the run completes, plots are refreshed from the full detailed CSV; by default they are saved next to it. Use `--plot-dir docs` to save them in `docs/` instead.
 
 To sweep every plaintext/ciphertext pair, add `--all-pairs`. This covers 256 pairs, so start with a small run and separate output files:
 
@@ -72,16 +96,34 @@ Readout mitigation calibrates each measured key bit using `|0000>` and `|1111>` 
 
 ## Current findings
 
-The table gives raw success averaged over 200 simulator seeds, with 512 shots per circuit, for two plaintext/ciphertext pairs. Values are percentages.
+The completed Fake Garnet sweep covers all 256 plaintext/ciphertext pairs, 100 simulator seeds per pair, 512 shots per circuit, and 0, 1, or 3 Grover iterations in both layouts. Each pair has one matching key. The table shows raw success averaged over all pairs and seeds; values are percentages.
 
-| Pair | Layout | 0 iterations | 1 iteration | 3 iterations |
-|---|---|---:|---:|---:|
-| `0x6 → 0x7` | Auto | 6.17% | **18.74%** | 8.58% |
-|  | Fixed | 6.22% | 16.52% | 10.00% |
-| `0x6 → 0x8` | Auto | 6.32% | 18.81% | 8.41% |
-|  | Fixed | 6.22% | **21.15%** | 11.12% |
+| Iterations | Ideal | Auto raw | Fixed raw | CZ gates, auto/fixed |
+|---:|---:|---:|---:|---:|
+| 0 | 6.25% | 6.25% | 6.25% | 0 / 0 |
+| 1 | 47.27% | **18.80%** | **19.80%** | 85 / 85 |
+| 3 | 96.13% | 9.04% | 11.19% | 309 / 282 |
 
-One iteration gave the highest noisy success for both pairs. Three iterations still beat the random-guess baseline, but not the one-iteration result. Which layout performed better depended on the pair. These are Fake Garnet simulations, not live-device results. A wider all-pairs sweep is in progress; its findings should be added here after coverage and seed counts are checked.
+One iteration beat both zero and three iterations for every pair. Three iterations still beat random guessing, but success fell from the one-iteration result as the circuits became much larger. Fixed placement averaged 0.99 percentage points higher at one iteration and 2.14 points higher at three; it performed better for 183/256 pairs at one iteration and 243/256 pairs at three. The result depends on the pair, so fixed placement is not a guaranteed winner for every case.
+
+The ideal probabilities and compiled depth/gate counts are the same across pairs. Differences in noisy success therefore reflect the pair-dependent circuit operations and their interaction with the noise model and shot sampling, rather than a pair receiving a larger circuit. Readout correction raises the all-pair one-iteration means to 20.30% (auto) and 21.34% (fixed); gate errors remain.
+
+These are local Fake Garnet simulations, not live-device results. The sweep tests every input/target pair for this one toy cipher; it does not test 256 cipher designs. See the [detailed results](docs/results_all_pairs.csv) and [pair summaries](docs/summary_all_pairs.csv).
+
+Figures: [success by iteration](docs/all_pairs_success_by_iteration.png) and [fixed-versus-auto placement across pairs](docs/all_pairs_fixed_vs_auto_by_pair.png).
+
+## Conclusion and limitations
+
+For the tested iteration counts, ideal success rose from 6.25% at zero rounds to 47.27% at one and 96.13% at three. In the noisy model, one round improved success to about 19-20%; three rounds fell to about 9-11%. More rounds raised the ideal probability, while the much larger three-round circuits lowered noisy success relative to one round. One round performed best **among 0, 1, and 3 rounds tested**.
+
+Fixed-start placement had higher average noisy success than auto placement for one and three rounds, especially at three rounds, but auto still performed better for some pairs. Placement matters in this simulation; fixed placement is not a universal winner.
+
+These conclusions are limited to this experiment:
+
+- The cipher has a 4-bit key and one fixed S-box. Testing 256 plaintext/ciphertext pairs tests 256 inputs to this cipher, not 256 different ciphers. Each pair has one matching key in a 16-key search.
+- Noisy results come from the local IQM Fake Garnet model. No live hardware was run, so the results do not establish performance on a real IQM device or on AES.
+- The full all-pairs sweep tested only 0, 1, and 3 Grover iterations, with 100 simulator seeds and 512 shots per circuit. It does not show which iteration count is best outside that tested set.
+- Readout mitigation corrects estimated measurement errors under an independent-bit assumption. It does not remove gate errors.
 
 ## Code map
 
@@ -91,13 +133,15 @@ One iteration gave the highest noisy success for both pairs. Three iterations st
 | `src/quantum_oracle.py` | Reversible cipher check, phase marking, uncomputation, and oracle validation. |
 | `src/grover_circuit.py` | Key superposition, oracle/diffuser circuit, and ideal success calculation. |
 | `src/readout_mitigation.py` | Readout calibration, correction, and uncertainty estimates. |
+| `src/experiment_plots.py` | Generates success and layout-comparison plots from experiment results. |
 | `src/fake_backend_runner.py` | Runs Fake Garnet's noise model with simulator seeds forwarded to Aer. |
 | `grover_experiment.py` | Interactive single-run experiment. |
 | `grover_batch_experiment.py` | Multi-seed and all-pairs experiments with CSV output and resume support. |
+| `grover_hardware_pilot.py` | Optional, explicitly submitted IQM Garnet pilot. |
 
 ## Scope and next steps
 
-The current implementation uses an ideal statevector for algorithm checks and a local Fake Garnet model for noisy results. It does not submit jobs to IQM hardware. If hardware access becomes available, first recompile for the live backend and run a small pilot with iteration 0 and 1, one layout, and readout calibration. Keep hardware results separate from simulator results.
+The simulator study uses an ideal statevector for algorithm checks and a local Fake Garnet model for noisy results. The optional pilot recompiles for live IQM Garnet and keeps hardware data separate from simulator results. Hardware submission requires the explicit `--submit` flag.
 
 The toy key space has only 16 candidates and can be solved algebraically. It demonstrates reversible oracle construction and the effect of noise and circuit cost; it does not demonstrate a practical cryptographic speedup.
 

@@ -1,12 +1,14 @@
 """Run the ideal and noisy Grover iteration sweep for the toy cipher."""
 
 import argparse
+from pathlib import Path
 
 from qiskit import transpile
 from iqm.qiskit_iqm.fake_backends.fake_garnet import IQMFakeGarnet
 
 from src.classical_search import CIPHERTEXT, PLAINTEXT, exhaustive_search, read_nibble
 from src.fake_backend_runner import run_seeded
+from src.experiment_plots import write_experiment_plots
 from src.grover_circuit import build_grover_circuit, ideal_success_probability
 from src.readout_mitigation import (
     bootstrap_mitigated_success,
@@ -41,6 +43,10 @@ def parse_arguments() -> tuple[argparse.Namespace, list[int]]:
     parser.add_argument(
         "--compare-layouts", action="store_true",
         help="compare automatic placement with a shared initial placement",
+    )
+    parser.add_argument(
+        "--plot-dir", type=Path, default=Path("result"),
+        help="directory for automatically generated plots (default: result)",
     )
     args = parser.parse_args()
 
@@ -117,6 +123,7 @@ def collect_result_rows(
     )
     rows = []
     layout_lines = []
+    plot_rows = []
     for mode, compiled in compiled_by_mode.items():
         noisy_result = results_by_mode[mode]
         key_layouts, calibration_counts = calibration_by_mode[mode]
@@ -141,6 +148,17 @@ def collect_result_rows(
             ideal_success = ideal_success_probability(
                 plaintext, ciphertext, iteration, matching_keys
             )
+            plot_rows.append({
+                "seed": seed,
+                "iteration": iteration,
+                "layout": mode,
+                "plaintext": f"0x{plaintext:X}",
+                "ciphertext": f"0x{ciphertext:X}",
+                "shots": shots,
+                "ideal_success": ideal_success,
+                "raw_success": raw_success,
+                "raw_se": raw_error,
+            })
             op_counts = circuit.count_ops()
             rows.append((
                 str(iteration), mode, f"{ideal_success:.4f}",
@@ -156,7 +174,7 @@ def collect_result_rows(
             layout_lines.append(
                 f"{mode} iter {iteration}: " + ", ".join(physical_qubits)
             )
-    return headers, rows, layout_lines
+    return headers, rows, layout_lines, plot_rows
 
 
 def print_results(headers, rows, layout_lines):
@@ -207,7 +225,7 @@ def main() -> None:
         print("Shared starting layout [key0..key3, work0..work3] -> "
               + ", ".join(names))
 
-    headers, rows, layout_lines = collect_result_rows(
+    headers, rows, layout_lines, plot_rows = collect_result_rows(
         iterations, matching_keys, compiled_by_mode, results_by_mode,
         calibration_by_mode, backend, plaintext, ciphertext, args.shots, args.seed,
     )
@@ -215,6 +233,9 @@ def main() -> None:
     print("\nReadout mitigation uses |0000> and |1111> calibration circuits and assumes "
           "independent key-bit readout errors.")
     print("This is a local IQM device-model simulation, not a hardware run.")
+    write_experiment_plots(
+        plot_rows, args.plot_dir / "grover_experiment"
+    )
 
 
 if __name__ == "__main__":

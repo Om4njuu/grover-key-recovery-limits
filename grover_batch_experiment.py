@@ -17,6 +17,7 @@ from grover_experiment import (
     compile_circuits,
     simulate_and_calibrate,
 )
+from src.experiment_plots import write_experiment_plots
 from src.classical_search import CIPHERTEXT, PLAINTEXT, exhaustive_search
 
 
@@ -119,6 +120,10 @@ def arguments():
     parser.add_argument("--summary-output", type=Path,
                         default=Path("result/grover_batch_summary.csv"),
                         help="summary CSV, averaged across completed seeds")
+    parser.add_argument(
+        "--plot-dir", type=Path, default=None,
+        help="directory for automatic plots (default: next to the detailed CSV)",
+    )
     parser.add_argument("--resume", action="store_true",
                         help="resume matching settings from an existing detailed CSV")
     args = parser.parse_args()
@@ -288,7 +293,7 @@ def detail_rows_for_seed(
     seed, args, plaintext, ciphertext, matching_keys, compiled, results,
     calibrations, backend, mappings
 ):
-    _, rows, _ = collect_result_rows(
+    _, rows, _, _ = collect_result_rows(
         args.iterations, matching_keys, compiled, results, calibrations,
         backend, plaintext, ciphertext, args.shots, seed,
         bootstrap_resamples=args.bootstrap_resamples,
@@ -474,6 +479,10 @@ def main():
             )
 
     print(f"Finished. Results saved to {args.output} and {args.summary_output}.")
+    plot_dir = args.plot_dir or args.output.parent
+    write_experiment_plots(
+        all_rows, plot_dir / args.output.stem
+    )
     if error_path.exists():
         print(f"See {error_path} for any earlier failed pairs/seeds.")
 

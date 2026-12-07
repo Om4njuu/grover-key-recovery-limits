@@ -143,6 +143,7 @@ This example maps the 8 logical qubits onto 8 selected model qubits. It is not a
 | [`src/quantum_oracle.py`](../src/quantum_oracle.py) | Builds the reversible key-checking circuit, marks matches by a phase flip, validates every key in an exact simulator, and provides an interactive prompt. |
 | [`src/grover_circuit.py`](../src/grover_circuit.py) | Builds the starting superposition, repeats oracle plus diffuser, and calculates ideal success. |
 | [`src/readout_mitigation.py`](../src/readout_mitigation.py) | Runs readout calibration, corrects measured probabilities, and estimates uncertainty by resampling. |
+| [`src/experiment_plots.py`](../src/experiment_plots.py) | Automatically plots success by iteration and, when both layouts are present, fixed-versus-auto differences. |
 | [`src/fake_backend_runner.py`](../src/fake_backend_runner.py) | Runs circuits with Fake Garnet's noise model and forwards the simulator seed to Aer. |
 | [`grover_experiment.py`](../grover_experiment.py) | The experiment driver: reads options, compiles circuits, runs the noisy model, and prints results. |
 | [`grover_batch_experiment.py`](../grover_batch_experiment.py) | Runs many seeds without prompts, checkpoints each completed seed, and saves detailed and summary CSV files. |
@@ -157,21 +158,28 @@ python grover_experiment.py
 
 Press Enter at the plaintext and ciphertext prompts to use `0x6` and `0x7`.
 
+Each run saves success-by-iteration plots as PNG and SVG. The interactive runner defaults to `docs/`; the batch runner defaults to the detailed CSV's folder. If `--compare-layouts` is enabled, it also saves a fixed-versus-auto plot. Use `--plot-dir PATH` to change the plot folder. Matplotlib is required for plots; install it with `python -m pip install matplotlib` if it is missing.
+
 For a long, unattended sweep, run from the project root:
 
 ```powershell
 python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
 ```
 
-This writes `docs/grover_batch_results.csv` (one row per seed, iteration, and layout) and `docs/grover_batch_summary.csv` (averages and between-seed uncertainty). It saves a checkpoint after each finished seed. If the run stops, repeat the same command with `--resume` to skip completed seeds. Keep the settings the same when resuming. Use `--bootstrap-resamples 50` to make the uncertainty calculation faster; the default is 200. Keep the laptop plugged in and set it so it does not sleep during the run, or the sweep will pause.
+By default this writes `result/grover_batch_results.csv` (one row per seed, iteration, and layout) and `result/grover_batch_summary.csv` (averages and between-seed uncertainty). It saves a checkpoint after each finished seed. When the run completes, it creates or refreshes plots from the full detailed CSV next to that file. Use `--plot-dir docs` to save plots in `docs/`. If the run stops, repeat the same command with `--resume` to skip completed seeds; plots refresh when the resumed run completes. Keep the settings the same when resuming. Use `--bootstrap-resamples 50` to make the uncertainty calculation faster; the default is 200. Keep the laptop plugged in and set it so it does not sleep during the run, or the sweep will pause.
 
-To check every plaintext and ciphertext pair (`0x0`–`0xF` for each), add `--all-pairs`. This is 256 pairs, so start with fewer seeds and use separate CSV names:
+To run every plaintext and ciphertext pair (`0x0` through `0xF` for each), use `--all-pairs`. The completed sweep covers 256 pairs, seeds 1-100, iterations 0, 1, and 3, 512 shots, and both layouts. It saved the detailed and summary data here:
+
+- [Detailed per-seed results](results_all_pairs.csv)
+- [Per-pair summary](summary_all_pairs.csv)
+
+To repeat the sweep with separate output files, run:
 
 ```powershell
-python grover_batch_experiment.py --all-pairs --seeds 1-5 --iterations 0 1 3 --shots 512 --compare-layouts --output docs/all_pairs_results.csv --summary-output docs/all_pairs_summary.csv
+python grover_batch_experiment.py --all-pairs --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts --output docs/all_pairs_run_results.csv --summary-output docs/all_pairs_run_summary.csv
 ```
 
-The CSVs include the plaintext and ciphertext for each row. The program prints a maximum work estimate before starting and saves progress after every pair/seed. Add `--resume` to the same command if it stops. A 100-seed sweep across all 256 pairs is extremely large; screen all pairs first, then repeat selected pairs with more seeds.
+The program checkpoints each pair/seed. Add `--resume` to the same command after an interruption. This is a large local simulation: the completed configuration used 6 Grover circuits plus 10 readout-calibration circuits per pair/seed, or about 209.7 million circuit shots including calibration.
 
 ## How to read the result table
 
@@ -192,44 +200,45 @@ Each row is one chosen Grover iteration count and layout. The table compares how
 
 “Higher is better” mainly applies to success probability. “Lower is better” mainly applies to uncertainty and circuit cost. Iterations and layout labels have no universally best direction.
 
-## What the 15-seed results say
+## Completed all-pairs results
 
-The earlier study used 15 runs with 512 shots per circuit. At that time, the installed IQM fake-backend `run()` method dropped the `seed_simulator` option, so those runs were not controlled or repeatable by the printed seed values. The table below is still an average across 15 independent random runs, but it should be regenerated before making seed-specific claims. The fixed runner now explicitly passes the seed to Aer. A shot is one circuit run and one measured key; uncertainty is the standard error across runs, in percentage points (`pp`).
+The full sweep used the same cipher and 16-key search for every pair, with 100 simulator seeds and 512 shots per circuit. Because the S-box is a permutation, every one of the 256 plaintext/ciphertext pairs has exactly one matching key. The ideal success probabilities are therefore the same for every pair. The table reports average raw success across all pairs and seeds; values are percentages.
 
-| Grover rounds | Ideal | Automatic raw success | Fixed-start raw success | CZ gates, auto/fixed |
+| Grover rounds | Ideal | Auto raw success | Fixed raw success | CZ gates, auto/fixed |
 |---:|---:|---:|---:|---:|
-| 0 | 6.25% | 6.37% ± 0.22 pp | 6.44% ± 0.30 pp | 0 / 0 |
-| 1 | 47.27% | 19.27% ± 0.36 pp | 18.93% ± 0.37 pp | 85 / 85 |
-| 3 | 96.13% | 9.39% ± 0.35 pp | 11.86% ± 0.36 pp | 309 / 282 |
-| 9 | 99.22% | 6.08% ± 0.27 pp | 6.39% ± 0.26 pp | 930 / 927 |
-| 15 | 99.96% | 6.37% ± 0.25 pp | 5.95% ± 0.24 pp | 1608 / 1611 |
+| 0 | 6.25% | 6.25% | 6.25% | 0 / 0 |
+| 1 | 47.27% | **18.80%** | **19.80%** | 85 / 85 |
+| 3 | 96.13% | 9.04% | 11.19% | 309 / 282 |
 
-One round had the highest average noisy success, about 19%. At 15 rounds, ideal success was nearly 100%, while noisy success was near the random-guess level of 6.25%. The 15-round circuit had about 1,600 CZ gates.
+Across the 256 pairs, one round beat zero rounds and three rounds every time. Three rounds still exceeded the 6.25% random-guess baseline, but their much larger circuits reduced success compared with one round. This is the main noise-versus-iteration finding.
 
-At three rounds, fixed-start placement averaged 11.86% versus 9.39% for auto, used 27 fewer CZ gates, and had higher raw success in 13 of 15 seeds. That suggests placement affects this circuit, but does not prove fixed placement is always better.
+Fixed placement averaged 0.99 percentage points above auto at one round and 2.14 points above auto at three rounds. Fixed was higher for 183 of 256 pairs at one round and 243 of 256 pairs at three rounds. It used 27 fewer CZ gates at three rounds (282 versus 309), alongside slightly lower depth. Some pairs still did better with auto, so this is a broad trend in this model rather than a rule for every pair.
 
-See the [15-seed graph](grover_15_seed_comparison.png) and [summary CSV](grover_15_seed_summary.csv).
+The transpiled depth, gate counts, and recorded mappings were the same across pairs for each iteration/layout. Noisy success still varied by pair, which shows that the particular oracle operations and their interaction with the noise model matter even when the summary circuit resources match. Grouped by plaintext or ciphertext, one-round averages varied only modestly; there is no simple plaintext or ciphertext value that always wins.
 
-## Latest reproducible check: seed 14
+The all-pairs sweep complements the separate 200-seed studies of `0x6 -> 0x7` and `0x6 -> 0x8`. Those two pair-specific runs also found one round strongest among 0, 1, and 3, while their auto/fixed ordering differed. All these results are local IQM Fake Garnet simulations, not hardware runs. The files are [detailed results](results_all_pairs.csv) and [per-pair summaries](summary_all_pairs.csv).
 
-After fixing seed handling, this run used simulator seed 14, calibration seed 10014, transpiler seed 7, and 512 shots. It tested iterations 0, 1, and 3. This is a **single run**, not a new average across many seeds.
+Figures: [success by iteration](all_pairs_success_by_iteration.png) and [fixed-versus-auto placement across pairs](all_pairs_fixed_vs_auto_by_pair.png).
 
-| Rounds | Layout | Ideal | Raw success +/- SE | Mitigated +/- bootstrap SE | Depth | r | CZ |
-|---:|:---|---:|---:|---:|---:|---:|---:|
-| 0 | auto | 6.25% | 7.23% +/- 1.14 pp | 7.37% +/- 1.25 pp | 2 | 4 | 0 |
-| 1 | auto | 47.27% | **21.88% +/- 1.83 pp** | **23.90% +/- 2.15 pp** | 142 | 135 | 85 |
-| 3 | auto | 96.13% | 8.98% +/- 1.26 pp | 9.09% +/- 1.41 pp | 464 | 485 | 309 |
-| 0 | fixed | 6.25% | 6.45% +/- 1.09 pp | 6.48% +/- 1.28 pp | 2 | 4 | 0 |
-| 1 | fixed | 47.27% | 17.58% +/- 1.68 pp | 18.82% +/- 1.87 pp | 140 | 137 | 85 |
-| 3 | fixed | 96.13% | 8.98% +/- 1.26 pp | 9.22% +/- 1.50 pp | 456 | 430 | 282 |
+## Conclusion and limits
 
-The strongest measured result in the controlled spot-checks so far is one round with auto layout: **21.88% raw success**. Readout correction estimates **23.90%**. That is one sample of 512 shots, not a final average or proof that auto is always better. The full iteration sweep still needs to be repeated with seed forwarding enabled.
+In the ideal calculation, more rounds raised success: 6.25% with zero rounds, 47.27% with one, and 96.13% with three. In Fake Garnet, one round raised average success to about 19-20%. At three rounds it fell to about 9-11%, as the circuit became much larger. One round was best **among the counts tested: 0, 1, and 3**. The ideal curve does not include noise; the noisy result does.
+
+Fixed placement did better on average than auto placement at one and three rounds. It won for most pairs at three rounds, but auto still won for some. This suggests placement can affect the result on this model, not that fixed placement is always best.
+
+Keep these limits in mind when explaining the result:
+
+- All 256 cases use the same 4-bit toy cipher, the same S-box, and the same 16 possible keys. They are different plaintext/ciphertext questions for one cipher, not 256 ciphers. Each case has one matching key.
+- The noisy runs use a local Fake Garnet noise model. They are not measurements from live IQM hardware, and they do not predict how AES would perform.
+- The all-pairs comparison tested only 0, 1, and 3 rounds, with 100 simulator seeds and 512 shots per circuit. The results identify the strongest of those tested counts, not the best possible count.
+- Readout mitigation estimates and corrects measurement mistakes, assuming independent readout errors between key bits. It does not correct errors from gates.
+- Simulator seeds provide repeated samples from the model. They do not represent repeated runs on different physical devices or different hardware calibrations.
 
 ## Readout mitigation, in simple terms
 
 Sometimes the circuit produces the right final bit but the measurement reports the wrong bit. The program measures calibration states `0000` and `1111`, estimates these readout mistakes for each key bit, and corrects the observed key probabilities. It assumes errors on different bits are independent. It **does not fix gate errors** that happened during the calculation.
 
-At one round, the 15-seed average changed from 19.27% to 20.73% for automatic layout and from 18.93% to 20.35% for fixed-start layout. This is a modest correction, not full error correction.
+Across all pairs, readout correction changed the one-round mean from 18.80% to 20.30% for auto and from 19.80% to 21.34% for fixed. At three rounds it changed 9.04% to 9.31% for auto and 11.19% to 11.70% for fixed. This is a modest correction; gate errors remain.
 
 ## Try your own runs
 
@@ -263,8 +272,8 @@ For a fair comparison, change one setting at a time and repeat over multiple see
 
 The recommended order is:
 
-1. **First finish the corrected simulation comparison.** Repeat the selected seeds after the seed-forwarding fix and compare averages and uncertainty for the same iteration counts and layouts. This gives a stable Fake Garnet baseline.
-2. **Then prepare the hardware version.** Do this before writing final conclusions, once access to a real IQM Garnet backend is confirmed. The current runner explicitly creates `IQMFakeGarnet` and uses local Aer simulation, so it needs a separate real-backend connection and submission path. Do not expect Fake Garnet's exact qubit mappings or gate counts to carry over.
+1. **Use the completed simulation as the baseline.** The 100-seed all-pairs sweep and the separate 200-seed studies for two pairs establish the current Fake Garnet results. Keep their CSVs and report averages rather than selecting the best seed.
+2. **If real hardware access is available, prepare a hardware run before final submission.** The current runner explicitly creates `IQMFakeGarnet` and uses local Aer simulation, so it needs a separate real-backend connection and submission path. Do not expect Fake Garnet's exact qubit mappings or gate counts to carry over. If hardware is unavailable, present the completed simulator study with its limitations clearly stated.
 3. **Start with a small pilot.** Use one layout condition, iteration 0 and iteration 1, and 512 shots per circuit. Confirm the transpiled circuit is accepted, the four key bits are read in the expected order, and the measured outputs are sensible. Add iteration 3 only after that works and if the hardware budget allows.
 4. **Expand after the pilot.** Add readout calibration for each distinct physical key layout. Then compare auto and fixed layouts and raise shots if access and runtime allow. Keep live-device results separate from Fake Garnet results.
 

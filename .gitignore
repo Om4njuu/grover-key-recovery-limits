@@ -53,9 +53,12 @@ coverage.xml
 cover/
 Docs/*.ipynb
 Docs/*.pptx
-Docs/*.csv
-Docs/*.png
+!Docs/*.png
+docs/*_success_by_iteration.svg
+docs/*_fixed_vs_auto_by_pair.svg
 result/
+docs/hardware_pilot
+*.json
 
 # Translations
 *.mo
