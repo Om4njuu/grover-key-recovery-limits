@@ -117,9 +117,66 @@ To test whether the one-versus-two-round pattern generalized beyond the three ta
 
 The ± values in the table are standard errors, in percentage points, across the eight pair-level means. Each Fake Garnet pair-level mean averages 20 simulator seeds; each hardware pair-level value uses 2,048 shots. The separate per-circuit raw binomial standard error is `sqrt(p(1-p)/N)`; averaged across the eight hardware pairs it is 0.50, 0.56, and 0.73 percentage points at 0, 1, and 2 rounds. These estimates do not include uncertainty shared through the single hardware calibration set.
 
-Two rounds beat zero rounds on all eight pairs and gave the highest raw point estimate on each pair; the average increase over zero rounds was 7.24 percentage points. The one-versus-two ranking differed between this hardware sample and the Fake Garnet sample: Fake Garnet slightly favored one round on average, while live Garnet favored two. Live results were also substantially below the Fake Garnet means, especially at one round. Readout mitigation changed the hardware averages only slightly. This supports a pair-generalization claim for the sampled cases and calibration snapshot, not a universal best iteration count. The comparison is one hardware job under one calibration set, and auto placement used different physical mappings across iteration counts.
+In the first job, two rounds beat zero rounds on all eight pairs and gave the highest raw point estimate on each pair; the average increase over zero rounds was 7.24 percentage points. A second job repeated the same eight pairs and again found two rounds above zero on every pair. The one-versus-two ranking differed between hardware and Fake Garnet: Fake Garnet slightly favored one round on average, while live Garnet favored two. Live results were also substantially below Fake Garnet means, especially at one round. Readout mitigation changed hardware averages only slightly. The repeated result strengthens the pair-specific finding under this calibration set, not a universal best iteration count; auto placement still used different physical mappings across iteration counts.
 
 The sampled pairs were `0x4→0xB`, `0xC→0x7`, `0xB→0x7`, `0x6→0x1`, `0x6→0xE`, `0xF→0xC`, `0xF→0x0`, and `0x8→0xD`. The auto-transpiled key-qubit mappings were `(0,1,2,3)` at 0 rounds, `(9,13,3,8)` at 1 round for seven pairs (the `0xB→0x7` case used `(9,3,13,8)`), and `(13,9,18,14)` at 2 rounds. The saved hardware CSV records the key-qubit map, not the full work-qubit map. One round compiled to depth 136-139 with 82-85 CZ gates; two rounds used depth 293 and 179 CZ gates. We included 0, 1, and 2 rounds to compare the no-search baseline with the Fake Garnet and live-hardware candidates. At 2,048 shots per circuit, observed per-circuit binomial SEs averaged 0.50-0.73 percentage points across the three settings. Doubling shots to 4,096 would reduce shot-sampling SE by about 29% (`1 - 1/sqrt(2)`) while doubling the shot volume; actual credit cost depends on the provider's billing and execution accounting. See the [sample CSV](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv), [raw counts](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_counts.json), and [success plot](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_success_by_iteration.png).
+
+### Repeat of the eight-pair hardware sample
+
+The same seeded eight-pair sample was run a second time with the same iterations, shots, auto-placement settings, and calibration set. Two rounds again beat zero rounds on every pair; two rounds had the highest raw estimate on 7 of 8 pairs in the repeat. Across the two jobs, that is 16/16 paired comparisons favoring two over zero and 15/16 where two rounds was the highest of 0, 1, and 2.
+
+| Rounds | First-job mean raw success across pairs | Repeat-job mean raw success across pairs | Mean of the two job results |
+|---:|---:|---:|---:|
+| 0 | 5.52% | 5.96% | 5.74% ± 0.42 pp |
+| 1 | 7.11% | 6.87% | 6.99% ± 0.91 pp |
+| 2 | 12.76% | 13.32% | 13.04% ± 1.10 pp |
+
+The final column's uncertainty is the standard error across the eight pair-level means after averaging each pair across both jobs. The average paired two-minus-zero increase was 7.30 ± 1.07 percentage points across those eight pair means; the job-level increases were 7.23 and 7.36 points. This strengthens the repeatability claim for these eight pairs, but both jobs used calibration set `71340e4b-fd00-41bd-aa9d-0ce56ebaa3ea`, so this does not measure variation across calibration periods or establish a universal iteration optimum. The one-round mean stayed much closer to the guessing baseline and its advantage over zero was not as consistent. See the [repeat CSV](docs/hardware_pilot/random_sample/hardware_followup_20261208_220729_UTC_results.csv), [repeat counts](docs/hardware_pilot/random_sample/hardware_followup_20261208_220729_UTC_results_counts.json), and [repeat plot](docs/hardware_pilot/random_sample/hardware_followup_20261208_220729_UTC_results_success_by_iteration.png).
+
+The pair selection and circuit plan can be reproduced as a no-submit preview. To recreate the original seeded selection from the remaining pair set, use `--random-pairs 8 --pair-seed 20261209 --exclude-pairs 6:7 0:4 2:0`. This gives the same eight pairs, though recompilation may differ if backend metrics or software have changed. Reproducing measurement counts requires a new job; the `--submit` flag is required to queue one.
+
+```powershell
+python -m src.grover_hardware_followup --random-pairs 8 --pair-seed 20261209 --exclude-pairs 6:7 0:4 2:0 --iterations 0 1 2 --shots 2048 --output-dir docs/hardware_pilot/random_sample
+```
+
+To inspect complete compiled circuits for a repeatable preview without submitting another job, run `python -m src.grover_hardware_followup` with the same pair selection and iteration arguments but omit `--submit`. The runner now saves a QPY circuit bundle and a JSON manifest with each circuit's full eight-qubit logical-to-physical mapping and counts of native gates by physical qubit/coupler. The manifest includes the calibration set ID, so compare it with the saved snapshot before using those metrics to interpret the earlier run. A new preview may compile differently if the backend calibration, compiler, or software version has changed; it can explain a matching compilation, but cannot reconstruct missing historical layouts by itself.
+
+### Mapping calibration snapshot
+
+The saved quality-metric snapshot matches calibration set `71340e4b-fd00-41bd-aa9d-0ce56ebaa3ea` used by the random-sample job. Qiskit indices are zero-based; Garnet's names start at QB1 (for example, Qiskit index 12 is QB13, as shown in the [Tutorial 5 notebook](docs/T5-mitigation_qiskit_solutions.ipynb)). The one-round key indices `(9,13,3,8)` therefore map to QB10, QB14, QB4, QB9. The exceptional one-round ordering `(9,3,13,8)` uses the same four physical qubits. The two-round indices `(13,9,18,14)` map to QB14, QB10, QB19, QB15.
+
+| Rounds | Key-qubit readout assignment errors in snapshot | Mean assignment error | Mean readout fidelity |
+|---:|---|---:|---:|
+| 1 | QB10 1.36%; QB14 1.74%; QB4 0.88%; QB9 3.40% | 1.85% | 98.16% |
+| 2 | QB14 1.74%; QB10 1.36%; QB19 6.61%; QB15 2.38% | 3.02% | 96.98% |
+
+For additional context, the three directly connected couplers among each mapped set of key qubits also do not make the two-round set look uniformly cleaner. The snapshot's interleaved-RB CZ infidelities (`1 - fidelity`) average 0.270% for QB14–QB9, QB4–QB9, and QB10–QB9 in the one-round mapping, and 0.595% for QB19–QB15, QB10–QB15, and QB14–QB15 in the two-round mapping. Another RB metric in the snapshot gives the same ordering (0.828% versus 1.117% mean infidelity); these are distinct benchmarking protocols, so we keep them separate.
+
+This snapshot does not support a simple explanation that the two-round auto-placement result came from cleaner measured key qubits. The original random-sample CSV does not retain the four work-qubit mappings, so we cannot reconstruct full-circuit gate exposure for those exact historical auto-placed circuits. A later controlled-layout job saved its full compiled maps and supports the separate, approximate CZ-only analysis below. The snapshot was collected before the hardware job; fresh readout calibration circuits were run for each job, so snapshot readout values are not the exact readout calibration used in the mitigation estimates. See the [snapshot JSON](calibration-data-2026-12-08T02_42_35.943383Z.json) and the [original job CSV](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv).
+
+### CZ-error estimate and ZNE sampling cost
+
+As a circuit-level diagnostic, we combined the compiled controlled-layout circuits with the matching calibration snapshot. For each CZ coupler `e`, define the rough exposure proxy `λ = Σₑ nₑ(1 − Fₑ)`, where `nₑ` is that circuit's CZ count on the coupler and `Fₑ` is its interleaved-RB CZ fidelity. This uses the full compiled gate locations, but treats a benchmark infidelity as an independent per-gate error probability; it is **not** a measured circuit failure probability.
+
+| Iterations | Starting map | Compiled CZs | `λ` proxy | Mean `1 − F` per CZ | Illustrative `e^(2λ)` |
+|---:|---|---:|---:|---:|---:|
+| 1 | Higher-fidelity | 109 | 0.498 | 0.457% | 2.71× |
+| 1 | Lower-fidelity | 103 | 0.794 | 0.771% | 4.89× |
+| 2 | Higher-fidelity | 212 | 1.032 | 0.487% | 7.87× |
+| 2 | Lower-fidelity | 218 | 1.189 | 0.545% | 10.77× |
+
+The higher-fidelity starting map had lower proxy exposure for both rounds, consistent with its higher raw success in the one controlled job. The difference is suggestive only: the proxy depends on noisy calibration estimates (especially the QB19–QB20 link in the lower-map one-round circuit), does not include one-qubit, idle, coherent, or correlated errors, and `e^(2λ)` is a model-dependent overhead illustration rather than a prediction of actual ZNE cost or performance.
+
+We ran a two-point hardware ZNE pilot with `c=1` and globally folded `c=3` circuits in the same job, for both placements and 1 and 2 rounds. Readout was calibrated separately for each measured layout and mitigated after each scale. The table gives raw scale probabilities and the linearly extrapolated estimate `p(0) ≈ (3p(1) − p(3))/2`; uncertainty on the extrapolate is propagated shot error for raw values and joint bootstrap uncertainty for mitigated values.
+
+| Starting map | Rounds | Raw `p(1)` | Raw `p(3)` | Raw ZNE `p(0) ± SE` | Mitigated ZNE `p(0) ± bootstrap SE` |
+|---|---:|---:|---:|---:|---:|
+| Higher-fidelity | 1 | 6.25% | 4.20% | 7.28% ± 0.83 pp | 7.59% ± 0.91 pp |
+| Higher-fidelity | 2 | 4.88% | 5.37% | 4.64% ± 0.76 pp | 4.71% ± 0.81 pp |
+| Lower-fidelity | 1 | 6.35% | 6.10% | 6.47% ± 0.85 pp | 6.58% ± 0.91 pp |
+| Lower-fidelity | 2 | 5.08% | 4.35% | 5.44% ± 0.76 pp | 5.17% ± 0.94 pp |
+
+At 2,048 shots per scale, extrapolated errors are about 0.8–0.9 percentage points, versus roughly 0.5 points for a single raw-scale estimate. To compare the extrapolate with `p(1)`, account for shared scale-1 data: `p(0) − p(1) = (p(1) − p(3))/2`. On the higher-fidelity map at one round, this paired shift was +1.03 ± 0.35 percentage points raw (+1.09 ± 0.37 pp after readout mitigation), a nominal ~3-standard-error increase in this one condition. The other three paired shifts were −0.24 ± 0.34, +0.12 ± 0.38, and +0.37 ± 0.33 pp raw. That is a suggestive single-condition signal, not a consistent gain across round counts and placements. The extrapolated success values remain near the 6.25% guessing baseline rather than the ideal 47.27% or 90.84%, and the scale response is not consistently monotonic. With one pair and one job, this pilot neither establishes a general ZNE benefit nor proves ZNE ineffective. At equal shots per scale, the two-point coefficients alone amplify standard error by about `sqrt(2.5) = 1.58`; with a fixed total shot budget split evenly, the amplification is about `sqrt(5) = 2.24`. The model-based `e^(2λ)` values above are motivation only, not measured ZNE costs. See the [ZNE CSV](docs/hardware_pilot/zne/job-results-01a2578a-7fd1-706f-b37e-bb92d2d0659a_zne_analysis.csv), [recovered raw counts](docs/hardware_pilot/zne/job-results-01a2578a-7fd1-706f-b37e-bb92d2d0659a_zne_counts.json), [circuit manifest](docs/hardware_pilot/zne/grover_zne_20261208_212343_UTC_compiled_metadata.json), and [folded-circuit runner](src/grover_hardware_zne.py).
 
 ## Group presentation
 
@@ -134,7 +191,7 @@ Each experiment automatically saves a success-by-iteration plot as PNG and SVG. 
 The batch runner saves detailed per-seed results and summary CSVs, checkpointing as it goes. Example:
 
 ```powershell
-python grover_batch_experiment.py --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
+python -m src.grover_batch_experiment --seeds 1-100 --iterations 0 1 3 --shots 512 --compare-layouts
 ```
 
 To resume an interrupted run, repeat the same command with `--resume`. Keep the plaintext, ciphertext, iterations, shots, layout setting, and bootstrap count unchanged when resuming. Use `--output` and `--summary-output` to choose different CSV paths. After the run completes, plots are refreshed from the full detailed CSV; by default they are saved next to it. Use `--plot-dir docs` to save them in `docs/` instead.
@@ -142,7 +199,7 @@ To resume an interrupted run, repeat the same command with `--resume`. Keep the 
 To sweep every plaintext/ciphertext pair, add `--all-pairs`. This covers 256 pairs, so start with a small run and separate output files:
 
 ```powershell
-python grover_batch_experiment.py --all-pairs --seeds 1-5 --iterations 0 1 3 --shots 512 --compare-layouts --output docs/all_pairs_results.csv --summary-output docs/all_pairs_summary.csv
+python -m src.grover_batch_experiment --all-pairs --seeds 1-5 --iterations 0 1 3 --shots 512 --compare-layouts --output docs/all_pairs_results.csv --summary-output docs/all_pairs_summary.csv
 ```
 
 The batch runner includes pair values in the CSVs and checkpoints each pair/seed. Add `--resume` to continue an interrupted run with the same settings. A 100-seed all-pairs sweep is much larger; check the estimated workload and available runtime before starting it.
@@ -193,16 +250,16 @@ The expanded 0-5 sweep confirms that one round has the best all-pair average noi
 
 The layout comparison is mixed. Fixed placement was ahead in the focused 0/1/3 study, but auto and fixed were almost tied at one round in the expanded run, with the average edge changing by iteration. Placement effects depend on the transpiled circuit and the model.
 
-On live Garnet, the 0-10 curve for `0x6 -> 0x7` peaked at two rounds (11.23% raw), while the eight-pair random sample also favored two rounds: its mean was 12.76%, compared with 7.11% at one round and 5.52% at zero. In that same sample Fake Garnet slightly favored one round (18.48% versus 16.82%) and predicted substantially higher success. This is evidence that the measured two-round improvement generalizes across the eight sampled pairs, but not proof of a device-wide optimum: the hardware data come from one calibration snapshot, and auto placement changes the physical mapping across iteration counts.
+On live Garnet, the 0-10 curve for `0x6 -> 0x7` peaked at two rounds (11.23% raw). Across two jobs on the same eight-pair sample, mean raw success was 13.04% at two rounds, 6.99% at one, and 5.74% at zero; two rounds beat zero on all 16 pair-job comparisons and was highest on 15 of 16. Fake Garnet slightly favored one round (18.48% versus 16.82% at two) and predicted substantially higher success. The repeat strengthens evidence for a two-round improvement on these eight pairs, but both jobs used the same calibration set; it does not establish a device-wide optimum, and auto placement changes physical mappings across iteration counts.
 
-The five steps in the NTQC project outline are covered: ideal simulation and oracle validation; noisy simulation used to select iteration counts, layouts, and a 2,048-shot hardware sample; readout-matrix inversion as an implemented mitigation method; successful live Garnet runs; and exact/ideal, Fake Garnet, raw hardware, and mitigated comparisons with uncertainty estimates. The readout correction had a small measured effect, which is a result, not a missing implementation. The course outline does not require ZNE specifically.
+The five steps in the NTQC project outline are covered: ideal simulation and oracle validation; noisy simulation used to select iteration counts and layouts; readout-matrix inversion and a two-point ZNE pilot as evaluated mitigation methods; live Garnet runs; and exact/ideal, Fake Garnet, raw hardware, and mitigated comparisons with uncertainty estimates. Readout correction had a small measured effect, while the ZNE pilot showed a modest scale response in one of four settings but no consistent improvement. The course outline does not require ZNE specifically.
 
 These conclusions are limited to this experiment:
 
 - The cipher has a 4-bit key and one fixed S-box. Testing 256 plaintext/ciphertext pairs tests 256 inputs to this cipher, not 256 different ciphers. Each pair has one matching key in a 16-key search.
-- The all-pairs noisy results come from local Fake Garnet, not live hardware. Live Garnet tested three targeted pairs and a reproducible sample of eight additional pairs; the 0-10 curve covers only `0x6 -> 0x7`. These measurements use limited pair coverage and one calibration snapshot, and say nothing about AES.
+- The all-pairs noisy results come from local Fake Garnet, not live hardware. Live Garnet tested three targeted pairs and repeated the same reproducible sample of eight additional pairs; the 0-10 curve covers only `0x6 -> 0x7`. This remains limited pair coverage under one calibration snapshot and says nothing about AES.
 - The expanded all-pairs sweep tested 0 through 5 iterations with 20 seeds and 512 shots per circuit. Its per-pair winner counts have finite sampling uncertainty; they should not be read as definitive pair-by-pair rankings.
-- Connectivity is only partially isolated. Auto/fixed and explicit starting-layout comparisons measure the combined effect of routing, gate/readout calibration, and compilation. The saved result tables do not contain a native SWAP count or an all-to-all baseline, so they cannot attribute a success difference to connectivity alone.
+- Connectivity routing cost has been checked offline for two fixed eight-qubit patches: the previewed higher- and lower-CZ-fidelity starting maps. At 1, 2, and 3 rounds, both all-to-all and Garnet compilations had matching CZ counts within each patch, with zero routing SWAPs (higher-fidelity patch: 127/248/366 CZ; lower-fidelity patch: 115/236/396 CZ). This means no routing overhead for these compiled networks and layouts under the recorded settings; it does not establish a device-wide connectivity effect or explain success probability. The absolute CZ totals differ between patches, so interpret only within-patch deltas. These compiles use optimization level 0 and no calibration metrics and are not directly comparable to live-job counts. See the [higher-fidelity patch CSV](docs/connectivity_isolation.csv) and [lower-fidelity patch CSV](docs/connectivity_isolation_lower.csv). Auto/fixed hardware comparisons still combine routing, calibration, and compilation effects.
 - No saved before/after benchmark substantiates the suggested `1,300+ CZ → 300 CZ` or `~77%` S-box optimization claim. The project documents the implemented S-box network and reports compiled circuit costs; do not include that optimization percentage unless its benchmark artifacts are recovered.
 - Readout mitigation corrects estimated measurement errors under an independent-bit assumption. It does not remove gate errors.
 
@@ -217,12 +274,16 @@ These conclusions are limited to this experiment:
 | `src/experiment_plots.py` | Generates success and layout-comparison plots from experiment results. |
 | `src/fake_backend_runner.py` | Runs Fake Garnet's noise model with simulator seeds forwarded to Aer. |
 | `grover_experiment.py` | Interactive single-run experiment. |
-| `grover_batch_experiment.py` | Multi-seed and all-pairs experiments with CSV output and resume support. |
+| `src/grover_batch_experiment.py` | Multi-seed and all-pairs experiments with CSV output and resume support. |
 | `grover_hardware_pilot.py` | Optional, explicitly submitted IQM Garnet pilot. |
+| `src/grover_hardware_followup.py` | Random-pair sampling and explicit-layout follow-up jobs for live Garnet. |
+| `src/grover_hardware_zne.py` | Preview-first, two-point native-gate ZNE runs for marked-key success on live Garnet. |
+| `src/recover_grover_zne_results.py` | Reprocesses saved IQM job exports if a postprocessing run needs recovery. |
+| `src/connectivity_isolation.py` | Offline all-to-all versus Garnet routing-cost comparison. |
 
 ## Scope and next steps
 
-The batch studies use an ideal statevector and local Fake Garnet. Live Garnet measurements cover three targeted pairs plus a reproducible eight-pair sample. The 0-10 auto-placement sweep on `0x6 -> 0x7` and the random-pair iteration comparison are complete. The follow-up runner source and presentation build script are not present in the current workspace, although the submitted job results and finished deck are retained. The remaining scientific gap is a controlled connectivity analysis: the planned two-map hardware comparison was previewed but not run, and even that comparison would bundle connectivity with gate/readout calibration. A saved SWAP-count and all-to-all baseline comparison is also absent. The completed study can be reported now, but claims about connectivity should remain limited to observed layout and compilation differences.
+The batch studies use an ideal statevector and local Fake Garnet. Live Garnet measurements cover three targeted pairs plus two jobs on the same reproducible eight-pair sample. The 0-10 sweep, controlled two-map comparison, and random-pair repeat are complete. The follow-up runner is in `src/`; the presentation build script is not present, although the finished deck is retained. Offline all-to-all comparisons found zero routing overhead for two fixed eight-qubit patches at 1-3 rounds. A device-wide connectivity claim remains open: the two-map job compared complete placements with different compilation outcomes and calibration exposures, so it does not isolate connectivity's effect on success. The completed study can be reported with these limits.
 
 The toy key space has only 16 candidates and can be solved algebraically. It demonstrates reversible oracle construction and the effect of noise and circuit cost; it does not demonstrate a practical cryptographic speedup.
 
