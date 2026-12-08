@@ -2,7 +2,7 @@
 
 ## The project in one sentence
 
-We know a plaintext and its ciphertext. We try to find the key that connects them, then compare ordinary key-search with Grover's quantum search in an ideal simulator and in a local IQM Fake Garnet device model.
+We know a plaintext and its ciphertext. We try to find the key that connects them, then compare ordinary key-search with Grover's quantum search in an ideal simulator, a local IQM Fake Garnet model, and live IQM Garnet hardware.
 
 This is a tiny teaching example with 16 keys. It does not show a practical attack on AES or any real cipher.
 
@@ -243,6 +243,8 @@ Sometimes the circuit produces the right final bit but the measurement reports t
 
 Across all pairs, readout correction changed the one-round mean from 18.80% to 20.30% for auto and from 19.80% to 21.34% for fixed. At three rounds it changed 9.04% to 9.31% for auto and 11.19% to 11.70% for fixed. This is a modest correction; gate errors remain.
 
+The same method was used on live Garnet. In the eight-pair sample, mean raw success at 0, 1, and 2 rounds was 5.52%, 7.11%, and 12.76%; readout correction changed these to 5.62%, 7.14%, and 12.97%. That small change is the observed result: this mitigation corrects measurement errors, not the many gate errors in the circuit. The course outline accepts implementing one method or explaining its limits; it does not require zero-noise extrapolation (ZNE).
+
 ## Try your own runs
 
 Change the simulator seed (new sampled outcomes):
@@ -271,15 +273,22 @@ python grover_experiment.py --iterations 0 1 3 --shots 512 --compare-layouts --s
 
 For a fair comparison, change one setting at a time and repeat over multiple seeds. Report the average and uncertainty rather than choosing only the single best seed.
 
-## Live Garnet hardware work and remaining plan
+## Live Garnet hardware results and remaining gap
 
-The simulator study is complete. The hardware pilot also has completed initial measurements: a 0-3 round auto/fixed comparison and repeat for `0x6 -> 0x7`, plus 0-versus-2 round comparisons for `0x0 -> 0x4` and `0x2 -> 0x0`.
+The simulator study and the planned initial hardware measurements are complete. Live Garnet tested three targeted plaintext/ciphertext pairs, then a reproducible eight-pair random sample. It also measured the reference pair `0x6 -> 0x7` from 0 through 10 rounds.
 
-The live 0-10 round auto-placement sweep on the reference pair `0x6 -> 0x7` is complete. Ideal success reaches its first peak at three rounds (96.13%), falls, and rises to 99.22% at nine rounds. The highest measured hardware success in this run was at two rounds (11.23%). From three through ten rounds, hardware success stayed near the guessing baseline as compiled depth grew to 1,542 and CZ count to 979. This demonstrates the effect of noisy, deeper compiled circuits in this run; it does not claim that two rounds is always best or that ten rounds is a useful search setting. The sweep used one calibration set and auto placement chose different physical mappings across iteration counts.
+The ideal probability peaks at three rounds first (96.13%), falls, then reaches 99.22% at nine rounds. Hardware did not follow that ideal curve: its highest measured success was at two rounds, 230 of 2,048 shots (11.23% ± 0.70 percentage points of binomial shot error). From three through ten rounds it stayed near the 6.25% guessing baseline, while compiled depth grew to 1,542 and CZ count to 979. At one round, the circuit used 85 CZ gates. The 2,048-shot setting gives a raw binomial standard error of roughly 0.4–0.7 percentage points over this sweep; this describes shot sampling and does not include drift or calibration uncertainty.
 
-Two additional follow-ups have been designed and preview-compiled:
+Auto placement chose different measured key-qubit positions across rounds: `(0,1,2,3)` at 0; `(9,13,3,8)` at 1; `(13,9,18,14)` at 2; `(8,12,14,13)` at 3–6; `(13,9,18,14)` at 7–8; and `(8,12,14,13)` at 9–10. These are the four measured key-qubit positions, not the full map of the four key and four work qubits. Since placement changed with round count and the run used one calibration set, the curve cannot separate iteration effects from placement or day-to-day device variation. See the [0–10 results table](../README.md#live-garnet-iteration-sweep-0-10-rounds), [CSV](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC.csv), [raw counts](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_counts.json), and [success plot](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_success_by_iteration.png).
 
-1. A reproducible random sample of eight previously untested pairs, with 0, 1, and 2 rounds under auto placement. This compares the Fake Garnet one-round prediction with the observed hardware results and checks whether the two-round increase generalizes beyond pairs selected from Fake Garnet results.
-2. A 0, 1, and 2 round comparison for `0x2 -> 0x0` under two explicit physical starting maps. The maps were selected from the uploaded Garnet calibration metrics and compile to different mappings and circuit costs. This tests placement quality, including connectivity and gate/readout calibration together; it does not isolate connectivity alone.
+The eight-pair sample checks whether the two-round increase holds beyond the reference pair. These are means across eight pair-level results; the ± values below are standard errors across those eight pairs, in percentage points.
 
-The random-pair run is complete. Its [CSV](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv), [raw counts](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_counts.json), and [success plot](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_success_by_iteration.png) contain the eight-pair results. The only previewed hardware follow-up that remains is the explicit two-map placement comparison; it is optional and should be weighed against its resource estimate. The 0-10 data are in the [CSV](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC.csv), [raw counts](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_counts.json), and [success plot](hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_success_by_iteration.png). The hardware pilot records raw counts, calibration data, CSV results, and plots. See the [IQM Qiskit hardware and batch execution guide](https://docs.iqm.tech/iqm-client/user_guide_qiskit.html) for backend options.
+| Rounds | Ideal | Fake Garnet | Live Garnet raw | Readout corrected |
+|---:|---:|---:|---:|---:|
+| 0 | 6.25% | 6.19% ± 0.11 pp | 5.52% ± 0.43 pp | 5.62% ± 0.36 pp |
+| 1 | 47.27% | 18.48% ± 0.42 pp | 7.11% ± 0.70 pp | 7.14% ± 0.68 pp |
+| 2 | 90.84% | 16.82% ± 0.20 pp | 12.76% ± 1.15 pp | 12.97% ± 1.10 pp |
+
+Two rounds beat zero rounds and had the highest raw success estimate on all eight pairs. In this sample, live Garnet favored two rounds while Fake Garnet slightly favored one, and Fake Garnet predicted much higher success than hardware delivered. This supports a two-round improvement for these sampled pairs and this calibration snapshot; it does not establish a universal best iteration count. The comparison also uses one hardware job and one calibration set. See the [eight-pair results](../README.md#reproducible-random-hardware-sample), [CSV](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv), [raw counts](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_counts.json), and [success plot](hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_success_by_iteration.png).
+
+The course outline's five steps are covered: simulate an algorithm, study noisy simulation, apply or evaluate mitigation, run on hardware, and compare ideal, simulated, and measured results with uncertainty. The main scientific gap is a stronger connectivity test. Automatic and fixed placements combine routing, gate/readout calibration, and compiler choices. The previewed two-map placement job was not submitted, and the saved results do not give a native SWAP-count comparison against an all-to-all baseline. We can report layout sensitivity, but cannot attribute a measured success difference to connectivity alone. See the [README findings and limitations](../README.md#conclusion-and-limitations) for the consolidated project summary.

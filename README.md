@@ -77,23 +77,23 @@ The two-round auto result repeated: it was 198/2,048 (9.67%) in the first job an
 
 A later auto-placement run extended the `0x6 -> 0x7` hardware measurement through 10 rounds. It used 2,048 shots per circuit and the same calibration set shown above. The table reports the ideal statevector probability, raw hardware success, readout-mitigated estimate, and compiled circuit cost. Success values are percentages.
 
-| Rounds | Ideal | Garnet raw | Mitigated | Depth | CZ gates |
+| Rounds | Ideal | Garnet raw ± binomial SE (pp) | Mitigated | Depth | CZ gates |
 |---:|---:|---:|---:|---:|---:|
-| 0 | 6.25% | 4.15% | 5.16% | 2 | 0 |
-| 1 | 47.27% | 6.49% | 6.77% | 136 | 85 |
-| 2 | 90.84% | **11.23%** | **11.48%** | 293 | 179 |
-| 3 | 96.13% | 5.76% | 5.81% | 446 | 279 |
-| 4 | 58.17% | 4.10% | 4.04% | 601 | 379 |
-| 5 | 12.55% | 5.42% | 5.47% | 756 | 479 |
-| 6 | 2.04% | 4.83% | 4.85% | 924 | 582 |
-| 7 | 36.49% | 4.93% | 4.92% | 1,122 | 682 |
-| 8 | 83.61% | 4.98% | 4.91% | 1,281 | 797 |
-| 9 | 99.22% | 4.54% | 4.53% | 1,389 | 888 |
-| 10 | 68.69% | 4.30% | 4.24% | 1,542 | 979 |
+| 0 | 6.25% | 4.15% ± 0.44 pp | 5.16% | 2 | 0 |
+| 1 | 47.27% | 6.49% ± 0.54 pp | 6.77% | 136 | 85 |
+| 2 | 90.84% | **11.23% ± 0.70 pp** | **11.48%** | 293 | 179 |
+| 3 | 96.13% | 5.76% ± 0.51 pp | 5.81% | 446 | 279 |
+| 4 | 58.17% | 4.10% ± 0.44 pp | 4.04% | 601 | 379 |
+| 5 | 12.55% | 5.42% ± 0.50 pp | 5.47% | 756 | 479 |
+| 6 | 2.04% | 4.83% ± 0.47 pp | 4.85% | 924 | 582 |
+| 7 | 36.49% | 4.93% ± 0.48 pp | 4.92% | 1,122 | 682 |
+| 8 | 83.61% | 4.98% ± 0.48 pp | 4.91% | 1,281 | 797 |
+| 9 | 99.22% | 4.54% ± 0.46 pp | 4.53% | 1,389 | 888 |
+| 10 | 68.69% | 4.30% ± 0.45 pp | 4.24% | 1,542 | 979 |
 
 Two rounds gave the highest measured success in this run: 230 of 2,048 shots identified the matching key, versus a 6.25% random-guess baseline. One round was close to that baseline, and results from three through ten rounds were also near it despite the large ideal probabilities at some of those counts. Ideal success oscillates: it reaches its first peak at three rounds (96.13%), falls, and rises again to 99.22% at nine rounds in this sweep. The result illustrates the gap between ideal amplification and noisy hardware performance as compiled depth and CZ count grow. Readout mitigation makes only a small adjustment; it cannot correct gate errors.
 
-This is one run for one pair, under one calibration set. Auto placement selected different physical key-qubit mappings for different iteration counts, so the curve combines iteration count with each circuit's compiled placement. It is consistent with the earlier observation that two rounds performed best on this pair, while Fake Garnet's all-pair average favored one round; it does not establish a general live-Garnet optimum. See the [0-10 CSV](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC.csv), [raw counts](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_counts.json), and [success plot](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_success_by_iteration.png).
+This is one run for one pair, under one calibration set. Auto placement selected different physical key-qubit mappings for different iteration counts: `(0,1,2,3)` at 0 rounds; `(9,13,3,8)` at 1; `(13,9,18,14)` at 2; `(8,12,14,13)` at 3-6; `(13,9,18,14)` at 7-8; and `(8,12,14,13)` at 9-10. These are the measured key qubits, not the full eight-qubit work-plus-key map. The curve therefore combines iteration count with each circuit's compiled placement. It is consistent with the earlier observation that two rounds performed best on this pair, while Fake Garnet's all-pair average favored one round; it does not establish a general live-Garnet optimum. The one-round circuit had 85 CZ gates (not 88); 2,048 shots were used, with raw binomial SEs shown above. The pilot compared 0, 1, and 2 rounds to establish a baseline and test noisy-simulation candidates, then extended one pair to 10 rounds to compare ideal oscillations with hardware decay. See the [0-10 CSV](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC.csv), [raw counts](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_counts.json), and [success plot](docs/hardware_pilot/iteration_sweep_0_10/hardware_study_20261208_124733_UTC_success_by_iteration.png).
 
 To check whether the two-round effect transfers to other oracle circuits, two more pairs were selected from the lower and upper ends of the Fake Garnet auto-placement improvement. Each live job used 4,096 shots per condition, the same iteration counts (0 and 2), both placement modes, and the same calibration set. The table shows raw success; changes are two rounds minus zero rounds.
 
@@ -109,19 +109,21 @@ Two rounds increased raw success over zero rounds for both new pairs and both pl
 
 To test whether the one-versus-two-round pattern generalized beyond the three targeted pairs, a reproducible sample of eight previously untested pairs was drawn from the remaining pair set (selection seed `20261209`). Each pair had one matching key and was run on live Garnet at 0, 1, and 2 rounds with 2,048 shots per circuit. The same eight pairs were extracted from the expanded 20-seed Fake Garnet sweep for comparison.
 
-| Rounds | Ideal success | Fake Garnet auto mean | Live Garnet raw mean | Live Garnet mitigated mean | Hardware pairs above 6.25% |
+| Rounds | Ideal | Fake Garnet auto mean ± SE (pp) | Live Garnet raw mean ± SE (pp) | Mitigated mean ± SE (pp) | Hardware pairs above 6.25% |
 |---:|---:|---:|---:|---:|---:|
-| 0 | 6.25% | 6.19% | 5.52% | 5.62% | 2/8 |
-| 1 | 47.27% | **18.48%** | 7.11% | 7.14% | 6/8 |
-| 2 | 90.84% | 16.82% | **12.76%** | **12.97%** | 8/8 |
+| 0 | 6.25% | 6.19% ± 0.11 pp | 5.52% ± 0.43 pp | 5.62% ± 0.36 pp | 2/8 |
+| 1 | 47.27% | **18.48% ± 0.42 pp** | 7.11% ± 0.70 pp | 7.14% ± 0.68 pp | 6/8 |
+| 2 | 90.84% | 16.82% ± 0.20 pp | **12.76% ± 1.15 pp** | **12.97% ± 1.10 pp** | 8/8 |
+
+The ± values in the table are standard errors, in percentage points, across the eight pair-level means. Each Fake Garnet pair-level mean averages 20 simulator seeds; each hardware pair-level value uses 2,048 shots. The separate per-circuit raw binomial standard error is `sqrt(p(1-p)/N)`; averaged across the eight hardware pairs it is 0.50, 0.56, and 0.73 percentage points at 0, 1, and 2 rounds. These estimates do not include uncertainty shared through the single hardware calibration set.
 
 Two rounds beat zero rounds on all eight pairs and gave the highest raw point estimate on each pair; the average increase over zero rounds was 7.24 percentage points. The one-versus-two ranking differed between this hardware sample and the Fake Garnet sample: Fake Garnet slightly favored one round on average, while live Garnet favored two. Live results were also substantially below the Fake Garnet means, especially at one round. Readout mitigation changed the hardware averages only slightly. This supports a pair-generalization claim for the sampled cases and calibration snapshot, not a universal best iteration count. The comparison is one hardware job under one calibration set, and auto placement used different physical mappings across iteration counts.
 
-The sampled pairs were `0x4→0xB`, `0xC→0x7`, `0xB→0x7`, `0x6→0x1`, `0x6→0xE`, `0xF→0xC`, `0xF→0x0`, and `0x8→0xD`. See the [sample CSV](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv), [raw counts](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_counts.json), and [success plot](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_success_by_iteration.png).
+The sampled pairs were `0x4→0xB`, `0xC→0x7`, `0xB→0x7`, `0x6→0x1`, `0x6→0xE`, `0xF→0xC`, `0xF→0x0`, and `0x8→0xD`. The auto-transpiled key-qubit mappings were `(0,1,2,3)` at 0 rounds, `(9,13,3,8)` at 1 round for seven pairs (the `0xB→0x7` case used `(9,3,13,8)`), and `(13,9,18,14)` at 2 rounds. The saved hardware CSV records the key-qubit map, not the full work-qubit map. One round compiled to depth 136-139 with 82-85 CZ gates; two rounds used depth 293 and 179 CZ gates. We included 0, 1, and 2 rounds to compare the no-search baseline with the Fake Garnet and live-hardware candidates. At 2,048 shots per circuit, observed per-circuit binomial SEs averaged 0.50-0.73 percentage points across the three settings. Doubling shots to 4,096 would reduce shot-sampling SE by about 29% (`1 - 1/sqrt(2)`) while doubling the shot volume; actual credit cost depends on the provider's billing and execution accounting. See the [sample CSV](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC.csv), [raw counts](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_counts.json), and [success plot](docs/hardware_pilot/random_sample/hardware_followup_20261208_134335_UTC_success_by_iteration.png).
 
 ## Group presentation
 
-The [10-minute group deck](docs/Grover_10min_Group_Presentation.pptx) assigns two topics and three speaking minutes to each of three speakers, followed by one minute for questions or transitions. The [speaker notes](docs/Grover_10min_Speaker_Notes.md) include a timed script. Rebuild the deck and its charts with `python docs/build_group_presentation.py` after installing `python-pptx` and `matplotlib`.
+The [10-minute group deck](docs/Grover_10min_Group_Presentation.pptx) assigns two topics and three speaking minutes to each of three speakers, followed by one minute for questions or transitions. The [speaker notes](docs/Grover_10min_Speaker_Notes.md) include a timed script and the interpretation limits. The existing deck is a presentation artifact; a source script to regenerate it is not currently included.
 
 The first job's [raw counts](docs/hardware_pilot/hardware_study_20261208_105748_UTC_counts.json), [CSV](docs/hardware_pilot/hardware_study_20261208_105748_UTC.csv), [success plot](docs/hardware_pilot/hardware_study_20261208_105748_UTC_success_by_iteration.png), and [layout plot](docs/hardware_pilot/hardware_study_20261208_105748_UTC_fixed_vs_auto_by_pair.png) are available, along with the [follow-up counts](docs/hardware_pilot/replication/hardware_study_20261208_112611_UTC_counts.json), [CSV](docs/hardware_pilot/replication/hardware_study_20261208_112611_UTC.csv), [success plot](docs/hardware_pilot/replication/hardware_study_20261208_112611_UTC_success_by_iteration.png), and [layout plot](docs/hardware_pilot/replication/hardware_study_20261208_112611_UTC_fixed_vs_auto_by_pair.png). The new `0x0 → 0x4` and `0x2 → 0x0` runs have their [counts and plots](docs/hardware_pilot/pair_0_4/) and [counts and plots](docs/hardware_pilot/pair_2_0/). The earlier 512-shot hardware pilot remains available as a [CSV](docs/hardware_pilot/hardware_pilot_20261207_021339.csv). Simulator seeds do not transfer to hardware, and device results can change with calibration and drift. This is not a full 256-pair hardware replication.
 
@@ -164,16 +166,16 @@ Two completed all-pairs Fake Garnet sweeps answer related questions. The focused
 
 The focused sweep found one iteration strongest for every pair among 0, 1, and 3. Its all-pair raw means were 18.80% (auto) and 19.80% (fixed) after one iteration, versus 9.04% and 11.19% after three. Fixed placement averaged 0.99 percentage points higher at one iteration and 2.14 points higher at three.
 
-The expanded sweep tests whether that pattern holds across more iteration counts. The table gives raw success averaged over all pairs and seeds, plus the mean compiled depth and CZ count. Percentages are rounded.
+The expanded sweep tests whether that pattern holds across more iteration counts. The table gives raw success averaged over all pairs and seeds, plus the mean compiled depth and CZ count. The ± values are standard errors across 20 seed-level means, each averaged over all 256 pairs; they describe seed-to-seed sampling variation, not uncertainty across hardware calibrations. Percentages are rounded.
 
-| Iterations | Ideal | Auto raw | Fixed raw | Auto depth / CZ | Fixed depth / CZ |
+| Iterations | Ideal | Auto raw ± SE (pp) | Fixed raw ± SE (pp) | Auto depth / CZ | Fixed depth / CZ |
 |---:|---:|---:|---:|---:|---:|
-| 0 | 6.25% | 6.25% | 6.25% | 2 / 0 | 2 / 0 |
-| 1 | 47.27% | **18.40%** | **18.44%** | 137 / 84 | 137 / 84 |
-| 2 | 90.84% | 16.98% | 16.21% | 293 / 179 | 299 / 184 |
-| 3 | 96.13% | 12.88% | 11.69% | 456 / 286 | 463 / 286 |
-| 4 | 58.17% | 8.23% | 8.86% | 630 / 392 | 618 / 392 |
-| 5 | 12.55% | 8.45% | 7.73% | 760 / 488 | 783 / 498 |
+| 0 | 6.25% | 6.25% ± 0.00 pp | 6.25% ± 0.00 pp | 2 / 0 | 2 / 0 |
+| 1 | 47.27% | **18.40% ± 0.05 pp** | **18.44% ± 0.05 pp** | 137 / 84 | 137 / 84 |
+| 2 | 90.84% | 16.98% ± 0.07 pp | 16.21% ± 0.04 pp | 293 / 179 | 299 / 184 |
+| 3 | 96.13% | 12.88% ± 0.02 pp | 11.69% ± 0.03 pp | 456 / 286 | 463 / 286 |
+| 4 | 58.17% | 8.23% ± 0.00 pp | 8.86% ± 0.01 pp | 630 / 392 | 618 / 392 |
+| 5 | 12.55% | 8.45% ± 0.00 pp | 7.73% ± 0.01 pp | 760 / 488 | 783 / 498 |
 
 One iteration has the highest noisy mean in this expanded sweep, about three times the 6.25% guessing baseline. Two iterations come next. The ideal curve peaks at three iterations, but the noisy success drops as the circuits grow. One iteration had the highest observed per-pair mean for 226 pairs with auto placement and 222 with fixed; two iterations were highest for the remaining 30 and 34 pairs. These per-pair winners are descriptive estimates from 20 seeds, not proof that one setting is best for every pair.
 
@@ -193,11 +195,15 @@ The layout comparison is mixed. Fixed placement was ahead in the focused 0/1/3 s
 
 On live Garnet, the 0-10 curve for `0x6 -> 0x7` peaked at two rounds (11.23% raw), while the eight-pair random sample also favored two rounds: its mean was 12.76%, compared with 7.11% at one round and 5.52% at zero. In that same sample Fake Garnet slightly favored one round (18.48% versus 16.82%) and predicted substantially higher success. This is evidence that the measured two-round improvement generalizes across the eight sampled pairs, but not proof of a device-wide optimum: the hardware data come from one calibration snapshot, and auto placement changes the physical mapping across iteration counts.
 
+The five steps in the NTQC project outline are covered: ideal simulation and oracle validation; noisy simulation used to select iteration counts, layouts, and a 2,048-shot hardware sample; readout-matrix inversion as an implemented mitigation method; successful live Garnet runs; and exact/ideal, Fake Garnet, raw hardware, and mitigated comparisons with uncertainty estimates. The readout correction had a small measured effect, which is a result, not a missing implementation. The course outline does not require ZNE specifically.
+
 These conclusions are limited to this experiment:
 
 - The cipher has a 4-bit key and one fixed S-box. Testing 256 plaintext/ciphertext pairs tests 256 inputs to this cipher, not 256 different ciphers. Each pair has one matching key in a 16-key search.
 - The all-pairs noisy results come from local Fake Garnet, not live hardware. Live Garnet tested three targeted pairs and a reproducible sample of eight additional pairs; the 0-10 curve covers only `0x6 -> 0x7`. These measurements use limited pair coverage and one calibration snapshot, and say nothing about AES.
 - The expanded all-pairs sweep tested 0 through 5 iterations with 20 seeds and 512 shots per circuit. Its per-pair winner counts have finite sampling uncertainty; they should not be read as definitive pair-by-pair rankings.
+- Connectivity is only partially isolated. Auto/fixed and explicit starting-layout comparisons measure the combined effect of routing, gate/readout calibration, and compilation. The saved result tables do not contain a native SWAP count or an all-to-all baseline, so they cannot attribute a success difference to connectivity alone.
+- No saved before/after benchmark substantiates the suggested `1,300+ CZ → 300 CZ` or `~77%` S-box optimization claim. The project documents the implemented S-box network and reports compiled circuit costs; do not include that optimization percentage unless its benchmark artifacts are recovered.
 - Readout mitigation corrects estimated measurement errors under an independent-bit assumption. It does not remove gate errors.
 
 ## Code map
@@ -213,12 +219,10 @@ These conclusions are limited to this experiment:
 | `grover_experiment.py` | Interactive single-run experiment. |
 | `grover_batch_experiment.py` | Multi-seed and all-pairs experiments with CSV output and resume support. |
 | `grover_hardware_pilot.py` | Optional, explicitly submitted IQM Garnet pilot. |
-| `grover_hardware_followup.py` | Reproducible random-pair sample and explicit placement-comparison jobs for live Garnet. |
-| `docs/build_group_presentation.py` | Builds the timed three-speaker presentation and its data charts. |
 
 ## Scope and next steps
 
-The batch studies use an ideal statevector and local Fake Garnet. Live Garnet measurements cover three targeted pairs plus a reproducible eight-pair sample. The 0-10 auto-placement sweep on `0x6 -> 0x7` and the random-pair iteration comparison are complete. The remaining proposed hardware work is the previewed two-map placement comparison. It would add placement evidence, including connectivity and calibration quality, but would not isolate connectivity from gate and readout quality. It is an optional extension; the completed simulator and hardware studies can be reported with this limitation stated clearly.
+The batch studies use an ideal statevector and local Fake Garnet. Live Garnet measurements cover three targeted pairs plus a reproducible eight-pair sample. The 0-10 auto-placement sweep on `0x6 -> 0x7` and the random-pair iteration comparison are complete. The follow-up runner source and presentation build script are not present in the current workspace, although the submitted job results and finished deck are retained. The remaining scientific gap is a controlled connectivity analysis: the planned two-map hardware comparison was previewed but not run, and even that comparison would bundle connectivity with gate/readout calibration. A saved SWAP-count and all-to-all baseline comparison is also absent. The completed study can be reported now, but claims about connectivity should remain limited to observed layout and compilation differences.
 
 The toy key space has only 16 candidates and can be solved algebraically. It demonstrates reversible oracle construction and the effect of noise and circuit cost; it does not demonstrate a practical cryptographic speedup.
 
