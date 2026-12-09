@@ -48,17 +48,18 @@ The all-pairs Fake Garnet study tested all 256 plaintext/ciphertext pairs of thi
 
 Connectivity means which pairs of physical qubits have a direct two-qubit link. When required operations do not fit those links, the compiler may need more gates or a longer circuit. More gates create more chances for error.
 
-We compared the same circuits with all-to-all connections and with the connection graph from each of two Garnet patches. Both used the same simple simulated noise (`p1=0.001` for one-qubit gates and `p2=0.005` for CZ gates). These are chosen noise settings, not measured Garnet error rates. The table shows average success and its change from all-to-all; change is in percentage points.
+We compared the same eight-pair circuits under all-to-all connections and the connection graphs of two Garnet patches. Each condition used 4,096 shots and three simulator seeds. The table shows the change in success (Garnet patch minus all-to-all), in percentage points. For `p2=0`, we also set one-qubit noise `p1=0`; other rows use `p1=0.001`. These are simulated noise settings, not measured Garnet error rates.
 
-| Rounds | All-to-all success | Higher-patch success | Change | Lower-patch success | Change |
-|---:|---:|---:|---:|---:|---:|
-| 0 | 6.34% | 6.34% | 0.00 pp | 6.34% | 0.00 pp |
-| 1 | 35.21% | 25.60% | -9.61 +/- 0.21 pp | 25.78% | -9.44 +/- 0.22 pp |
-| 2 | 51.51% | 28.57% | -22.93 +/- 0.31 pp | 27.49% | -24.02 +/- 0.43 pp |
+| CZ noise (`p2`) | 1 round: higher / lower patch | 2 rounds: higher / lower patch |
+|---:|---:|---:|
+| 0 (no noise) | +0.17 / -0.16 pp | +0.08 / +0.07 pp |
+| 0.0025 | -7.33 / -7.21 pp | -19.78 / -20.98 pp |
+| 0.005 | -9.61 / -9.44 pp | -22.93 / -24.02 pp |
+| 0.01 | -11.79 / -11.38 pp | -21.37 / -22.12 pp |
 
-In this model, the constrained circuits also used more CZ gates and had greater depth. This supports a connectivity effect for this compiler setup, the two tested patches, and the chosen noise model. It does not prove a universal effect or isolate connectivity on live Garnet. An earlier IQM-specific compile check found no added CZ gates; it used a different compilation path, so we report it separately. The current hardware placement comparison also changes physical qubits, couplers, and compiler results, so it cannot isolate connectivity's effect on real-device success.
+With no noise, success is effectively the same for both maps. At all three nonzero noise settings, the constrained maps have lower success on both patches. They also use more CZ gates and have greater depth. This supports a connectivity effect for this compiler setup, the two tested patches, and these noise settings. It does not establish a universal effect or isolate connectivity on live Garnet. An earlier IQM-specific compile check found no added CZ gates; it used a different compilation path, so we report it separately. The live hardware placement comparison also changes physical qubits, couplers, and compiler results, so it cannot isolate connectivity's effect on hardware success.
 
-Results: [higher-patch CSV](docs/connectivity_success_higher.csv), [lower-patch CSV](docs/connectivity_success_lower.csv), [connectivity test script](src/connectivity_success_test.py), and the earlier [IQM compile check for both patches](docs/connectivity_isolation.csv).
+Results: [original higher/lower-patch CSVs](docs/connectivity_success_higher.csv), [noiseless checks](docs/connectivity_noiseless_higher.csv) and [second patch](docs/connectivity_noiseless_lower.csv), [lower-noise checks](docs/connectivity_low_noise_higher.csv) and [second patch](docs/connectivity_low_noise_lower.csv), [higher-noise checks](docs/connectivity_high_noise_higher.csv) and [second patch](docs/connectivity_high_noise_lower.csv). The [runner](src/connectivity_success_test.py) reproduces the comparison; the earlier [IQM compile check](docs/connectivity_isolation.csv) used another compiler path.
 
 ## Error mitigation
 

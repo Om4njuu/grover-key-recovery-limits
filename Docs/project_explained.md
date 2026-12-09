@@ -69,7 +69,7 @@ A controlled offline test compiled the same eight-pair circuits with either all-
 | 1 | 35.21% | 25.60% | -9.61 pp | 25.78% | -9.44 pp |
 | 2 | 51.51% | 28.57% | -22.93 pp | 27.49% | -24.02 pp |
 
-The constrained circuits also used more CZ gates: 115-136 instead of 52 at one round, and 230-275 instead of 104 at two rounds. Their depth increased too. This is evidence that connectivity can lower success in this compiler and noise model. It is not a measurement of connectivity's separate effect on live Garnet.
+We checked whether this result depended on the chosen noise level. With no gate noise, the two maps gave essentially the same success. With three nonzero CZ-noise settings (`p2=0.0025`, `0.005`, and `0.01`), the Garnet-constrained map gave lower success on both patches at one and two rounds. The difference was about 7-12 percentage points at one round and 20-24 points at two rounds. The constrained circuits also used more CZ gates and had greater depth. This supports a connectivity effect in the tested compiler and noise model, but it is not a measurement of connectivity's separate effect on live Garnet.
 
 An earlier connectivity compile check used a different IQM-specific compilation path and found no added CZ gates or explicit SWAPs on its two patches. The results depend on the compilation path, so the two checks should be reported separately. In the new test, the compiler decomposed the routed work into native gates without leaving explicit SWAP instructions; zero SWAP instructions does not mean zero connectivity cost.
 
@@ -89,6 +89,9 @@ Run commands from the repository root. The [README](../README.md) has the experi
 - [Connectivity success runner](../src/connectivity_success_test.py)
 - [Higher-patch connectivity results](../docs/connectivity_success_higher.csv)
 - [Lower-patch connectivity results](../docs/connectivity_success_lower.csv)
+- [Noiseless higher-patch check](../docs/connectivity_noiseless_higher.csv) and [lower-patch check](../docs/connectivity_noiseless_lower.csv)
+- [Lower-noise higher-patch check](../docs/connectivity_low_noise_higher.csv) and [lower-patch check](../docs/connectivity_low_noise_lower.csv)
+- [Higher-noise higher-patch check](../docs/connectivity_high_noise_higher.csv) and [lower-patch check](../docs/connectivity_high_noise_lower.csv)
 - [All-pair simulation results](../docs/all_pairs_0_5_results.csv) and [summary](../docs/all_pairs_0_5_summary.csv)
 - [Live Garnet results, plots, and counts](../docs/hardware_pilot/)
 - [Dated raw Garnet job exports and calibration snapshots](../docs/garnet/)
