@@ -23,7 +23,7 @@ For each key, both two-round circuits ran in the same job with the same qubits a
 
 We then repeated the comparison for all 16 keys at plaintext `0x6`, keeping each pair of circuits in the same Garnet job. Average raw recovery increased from **46.37% to 48.55%**, and **11 of 16 keys** improved. The specialized circuit used 53 CZ gates for every key. The four jobs each showed a positive average gain, although five individual keys had lower recovery.
 
-A six-qubit version uses two scratch qubits to run the key checks in parallel. For key `0xB`, it reached **57.81% raw recovery** at two rounds with **46 CZ gates and depth 52**. Its same-job zero-round control reached **5.76%**. The five-qubit circuit used 53 CZ gates at depth 100 and ran in separate jobs on a slightly different physical layout. The six-qubit result shows amplification over its own control, while a direct hardware comparison against the five-qubit circuit remains open.
+A six-qubit version uses two scratch qubits to run the key checks in parallel. In a direct comparison across all 16 keys at plaintext `0x6`, it raised mean raw recovery from **52.64% to 57.01%**, with higher recovery on every key. Each pair ran in the same Garnet job, with a zero-round control for each layout. The six-qubit circuit used **46 CZ gates and depth 52**, compared with **53 CZ gates and depth 100** for the five-qubit circuit. This measures the benefit of the complete six-qubit design on its patch, which also changes one measured physical qubit.
 
 ## Gate noise limited the benefit of more rounds
 
