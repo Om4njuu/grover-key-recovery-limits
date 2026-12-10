@@ -1,3 +1,0 @@
-job_id,backend,plaintext,ciphertext,matching_keys,iteration,shots,ideal_success,raw_success,raw_se,mitigated_success,physical_key_qubits,circuit_depth
-01a24e10-3b8f-760f-aef4-12c69c2d505d,garnet,0x6,0x7,0xB,0,512,0.06249999999999996,0.044921875,0.009154052652983939,0.047639376865671886,2;4;9;15,2
-01a24e10-3b8f-760f-aef4-12c69c2d505d,garnet,0x6,0x7,0xB,1,512,0.47265624999999845,0.064453125,0.010852249881733047,0.06916586387279702,2;4;9;15,136

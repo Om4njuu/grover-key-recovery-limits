@@ -17,9 +17,13 @@ Each row below is a same-job comparison between two-round circuits with the same
 | `0x6 → 0x7` (`0xB`) | 2,048 | 5.52% | 61 → 53 | 116 → 100 | 47.12% → 51.56% | +4.44 pp |
 | `0x6 → 0xC` (`0x2`) | 2,000 | 7.40% | 65 → 53 | 120 → 100 | 50.45% → 55.00% | +4.55 pp |
 
-Both pairs showed higher raw recovery with the cheaper oracle. Approximate 95% shot-noise intervals for the gains are **+1.38 to +7.50 pp** and **+1.46 to +7.64 pp**, respectively. The experiment measures the combined effect of the rewrite, which changed CZ count, depth, and single-qubit gate count together. [Key 0xB results](Docs/hardware_pilot/hardware_study_20261210_151724_UTC.csv) · [Key 0x2 results](Docs/hardware_pilot/hardware_study_20261210_160905_UTC.csv)
+Both pairs showed higher raw recovery with the cheaper oracle. Approximate 95% shot-noise intervals for the gains are **+1.38 to +7.50 pp** and **+1.46 to +7.64 pp**, respectively. The experiment measures the combined effect of the rewrite, which changed CZ count, depth, and single-qubit gate count together.
 
-A second rewrite changed the order of the parity network and reduced single-qubit R gates from 88 to 84 at **53 CZ and depth 100**. For key `0xB`, raw recovery changed from 50.78% to 51.37%. The readout-mitigated gain was +0.61 pp, with a 95% bootstrap interval of −2.55 to +3.60 pp from the saved counts. A later repeat also gave an interval spanning zero. Across those jobs, baseline raw recovery changed from 50.78% to 32.81% with matching recorded circuit settings and calibration ID. The cause of the absolute shift remains unresolved. [First parity-order comparison](Docs/hardware_pilot/hardware_study_20261210_153756_UTC.csv) · [Repeat with full readout calibration](Docs/hardware_pilot/hardware_study_20261210_160257_UTC.csv)
+In the follow-up sweep at plaintext `0x6`, four Garnet jobs covered all 16 keys with 1,024 shots per circuit. The specialized oracle used **53 CZ gates and depth 100** throughout, compared with **57–65 CZ gates and depth 111–120** for the baseline. Mean raw recovery rose from **46.37% to 48.55%**, a **+2.18 pp** paired gain. Recovery increased for **11 of 16 keys**, and the mean gain was positive in each of the four jobs. The approximate 95% interval from shot noise is **+1.10 to +3.26 pp** for this sweep.
+
+A second rewrite changed the order of the parity network and reduced single-qubit R gates from 88 to 84 at **53 CZ and depth 100**. For key `0xB`, raw recovery changed from 50.78% to 51.37%. The readout-mitigated gain was +0.61 pp, with a 95% bootstrap interval of −2.55 to +3.60 pp from the saved counts. A later repeat also gave an interval spanning zero. Across those jobs, baseline raw recovery changed from 50.78% to 32.81% with matching recorded circuit settings and calibration ID. The cause of the absolute shift remains unresolved.
+
+The six-qubit `parallel_scratch` circuit computes two pairwise checks in parallel, applies a CZ between the scratch qubits, and uncomputes them. For the two-round `0xB` case, the live Garnet circuit used **46 CZ gates at depth 52**, compared with **53 CZ at depth 100** for the five-qubit circuit. It recovered the key in **592/1,024 shots (57.81%)**, versus **59/1,024 (5.76%)** for its same-job zero-round control. The raw lift was **+52.05 pp**, with an approximate 95% shot-noise interval of +48.71 to +55.40 pp. The readout-corrected recovery estimate was 59.81% (95% bootstrap interval 56.54% to 63.21%). The six-qubit circuit uses an extra scratch qubit and moves one measured key qubit. The 53-CZ circuit was measured in separate jobs, so the percentages across designs do not isolate the effect of this rewrite. [Oracle source](src/quantum_oracle.py)
 
 ## Gate noise and Grover rounds
 
@@ -31,7 +35,17 @@ A repeated eight-pair sample compares exact probabilities, Fake Garnet averages 
 | 1 | 47.27% | 18.48% | 6.99% |
 | 2 | 90.84% | 16.82% | 13.04% |
 
-Two rounds beat the zero-round control in all 16 pair-and-job comparisons. In the 256-pair Fake Garnet sweep, one round gave the highest average noisy success across rounds 0–5, while ideal success first peaked at three rounds. In a separate live sweep of `0x6 → 0x7`, recovery peaked at **11.23% at two rounds** and stayed near random guessing from rounds 3–10. The results show how noise limits the benefit of adding rounds and how the best tested round count depends on the circuit and execution setting. [Eight-pair results](Docs/hardware_pilot/random_sample/) · [All-pair simulation summary](Docs/all_pairs_0_5_summary.csv) · [Live round sweep](Docs/hardware_pilot/iteration_sweep_0_10/)
+Two rounds beat the zero-round control in all 16 pair-and-job comparisons. In the 256-pair Fake Garnet sweep, one round gave the highest average noisy success across rounds 0–5, while ideal success first peaked at three rounds. In a separate live sweep of `0x6 → 0x7`, recovery peaked at **11.23% at two rounds** and stayed near random guessing from rounds 3–10. The results show how noise limits the benefit of adding rounds and how the best tested round count depends on the circuit and execution setting.
+
+The specialized oracle also performed best at **two rounds** for each of the three keys in a same-job Garnet sweep. The shared zero-round control averaged 5.96%. Each circuit used 1,024 shots on the same T-layout with dynamical decoupling.
+
+| Rounds | CZ gates | Compiled depth | Ideal recovery | Mean raw recovery |
+|---:|---:|---:|---:|---:|
+| 1 | 27 | 52 | 47.27% | 33.43% |
+| 2 | 53 | 100 | 90.84% | **53.68%** |
+| 3 | 79 | 148 | 96.13% | 45.25% |
+
+The third round raised ideal recovery by 5.29 percentage points and lowered raw recovery by 8.43 points. The approximate 95% shot-noise interval for the raw change was −10.92 to −5.94 points. The shorter oracle improved two-round recovery in the circuit comparisons, and a third round still reduced recovery for the three keys tested here.
 
 ## Connectivity under controlled noise
 
@@ -44,13 +58,15 @@ The connectivity experiment compiled the same eight-pair circuits with all-to-al
 | 0.005 | −9.61 / −9.44 | −22.93 / −24.02 |
 | 0.01 | −11.79 / −11.38 | −21.37 / −22.12 |
 
-The one-qubit noise probability was 0.001 for the nonzero rows and zero for the noiseless row. These are model settings. The results isolate a connectivity effect for the tested compiler and noise model. Hardware layout changes also change the physical qubits and couplers used, so the isolated connectivity effect comes from simulation. [Connectivity runner](src/connectivity_success_test.py) · [Higher-patch results at 0.005](Docs/connectivity_success_higher.csv) · [Lower-patch results at 0.005](Docs/connectivity_success_lower.csv)
+The one-qubit noise probability was 0.001 for the nonzero rows and zero for the noiseless row. These are model settings. The results isolate a connectivity effect for the tested compiler and noise model. Hardware layout changes also change the physical qubits and couplers used, so the isolated connectivity effect comes from simulation. [Connectivity runner](src/connectivity_success_test.py)
 
 ## Error mitigation
 
-The hardware pilot reports raw recovery and a readout-corrected estimate. The default calibrates `0000` and `1111` on the measured qubits and models readout errors independently by bit. The optional 16-state calibration estimates joint readout errors. In the run that measured both models, the two-round corrected estimates differed by less than 0.5 pp for either circuit, and both intervals for the parity-order gain included zero. Bootstrap intervals resample the circuit and calibration shots, sharing each calibration draw across circuits on the same layout. Readout correction addresses final measurement errors. The hardware ZNE pilot showed a modest improvement in one of four tested conditions. [Readout implementation](src/readout_mitigation.py) · [Full-calibration results](Docs/hardware_pilot/hardware_study_20261210_160257_UTC.csv) · [ZNE runner](src/grover_hardware_zne.py)
+The hardware pilot reports raw recovery and a readout-corrected estimate. The default calibrates `0000` and `1111` on the measured qubits and models readout errors independently by bit. The optional 16-state calibration estimates joint readout errors. In the run that measured both models, the two-round corrected estimates differed by less than 0.5 pp for either circuit, and both intervals for the parity-order gain included zero. Bootstrap intervals resample the circuit and calibration shots, sharing each calibration draw across circuits on the same layout. Readout correction addresses final measurement errors. The hardware ZNE pilot showed a modest improvement in one of four tested conditions. [Readout implementation](src/readout_mitigation.py) · [ZNE runner](src/grover_hardware_zne.py)
 
 ## Run the experiments
+
+The saved CSVs, raw JSON counts, and plots are archived locally under `result/docs/`, which Git ignores.
 
 From the repository root with the project environment active:
 
@@ -61,4 +77,26 @@ python -m src.grover_batch_experiment --seeds 1-5 --iterations 0 1 2 3 --shots 5
 python grover_hardware_pilot.py --compare-t-layout-oracles --plaintext 6 --ciphertext C --iterations 2 --shots 2000 --dynamical-decoupling --offline
 ```
 
-The last command previews the same-key comparison using Fake Garnet. Remove `--offline` to preview with IQM Resonance and add `--submit` for hardware execution. Use `--compare-specialized-networks` in place of `--compare-t-layout-oracles` for the parity-order experiment. Add `--full-readout-calibration` to compare both readout models. The pilot saves the raw counts, circuit cost, and recovery estimates together under [the hardware results directory](Docs/hardware_pilot/).
+The last command previews the same-key comparison using Fake Garnet. Remove `--offline` to preview with IQM Resonance and add `--submit` for hardware execution. Use `--compare-specialized-networks` in place of `--compare-t-layout-oracles` for the parity-order experiment. Add `--full-readout-calibration` to compare both readout models. The pilot saves the raw counts, circuit cost, and recovery estimates together under `Docs/hardware_pilot/` by default. Pass `--output-dir result/hardware_pilot` to keep new outputs local.
+
+To preview the paired sweep across all 16 keys at plaintext `0x6`:
+
+```powershell
+python -m src.grover_hardware_key_sweep --offline
+```
+
+The default plan uses four jobs of nine circuits and 36,864 shots total. Each job has a shared zero-round control, and each key's two-round baseline and specialized circuits run consecutively in alternating order. The sweep reports raw recovery, per-key gains, and the mean paired gain. Use `--keys` for a preselected subset, or adjust `--shots` and `--keys-per-job`. Remove `--offline` for a live preview and add `--submit` to execute.
+
+To preview the specialized oracle's one-, two-, and three-round comparison:
+
+```powershell
+python -m src.grover_hardware_round_sweep --offline
+```
+
+The round sweep uses keys `0x1`, `0x2`, and `0xB` at plaintext `0x6`, with a shared zero-round control. All ten circuits run in one job on the same T-layout. The default is 1,024 shots per circuit. The output reports raw and ideal success, compiled gate cost, and the observed best round count for each key and across the three keys. Remove `--offline` for a live preview and add `--submit` to execute.
+
+To preview the six-qubit candidate without a hardware job:
+
+```powershell
+python grover_hardware_pilot.py --implementation parallel_scratch --iterations 0 2 --shots 1024 --dynamical-decoupling --offline
+```

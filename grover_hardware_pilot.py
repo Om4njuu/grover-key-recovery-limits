@@ -12,6 +12,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 
@@ -37,6 +38,8 @@ from src.quantum_oracle import NUM_BITS
 
 T_LAYOUT_QUBIT_NAMES = ("QB8", "QB4", "QB14", "QB13", "QB9")
 T_LAYOUT_IMPLEMENTATIONS = ("t_layout_optimized", "t_layout_specialized", "t_layout_reordered")
+PARALLEL_SCRATCH_QUBIT_NAMES = ("QB8", "QB4", "QB15", "QB13", "QB9", "QB14")
+FIXED_LAYOUT_IMPLEMENTATIONS = (*T_LAYOUT_IMPLEMENTATIONS, "parallel_scratch")
 
 
 def arguments():
@@ -49,13 +52,13 @@ def arguments():
                         help="Grover iteration counts (default: 0 1 2 3)")
     parser.add_argument("--implementation",
                         choices=("work_register", "inplace", "inplace_optimized",
-                                 *T_LAYOUT_IMPLEMENTATIONS),
+                                 *FIXED_LAYOUT_IMPLEMENTATIONS),
                         default="work_register",
-                        help="choose the 8-qubit, 4-qubit, or optimized 5-qubit T-layout circuit")
+                        help="choose the oracle and its matching Grover circuit")
     parser.add_argument("--optimization-level", type=int, choices=range(4), default=None,
-                        help="Qiskit optimization level (default: 2 for T-layout; otherwise 1)")
+                        help="Qiskit optimization level (default: 2 for fixed layouts; otherwise 1)")
     parser.add_argument("--transpiler-seed", type=int, default=None,
-                        help="transpiler seed (default: 3 for T-layout; otherwise 7)")
+                        help="transpiler seed (default: 3 for fixed layouts; otherwise 7)")
     parser.add_argument("--t-layout-qubits", nargs=5, default=T_LAYOUT_QUBIT_NAMES,
                         metavar=("KEY0", "KEY1", "KEY2", "KEY3", "SCRATCH"),
                         help="physical IQM qubit names for the T-layout (default: QB8 QB4 QB14 QB13 QB9)")
@@ -99,13 +102,15 @@ def arguments():
     if args.shots < 1:
         parser.error("shots must be positive")
     if args.optimization_level is None:
-        args.optimization_level = 2 if args.implementation in T_LAYOUT_IMPLEMENTATIONS else 1
+        args.optimization_level = 2 if args.implementation in FIXED_LAYOUT_IMPLEMENTATIONS else 1
     if args.transpiler_seed is None:
-        args.transpiler_seed = 3 if args.implementation in T_LAYOUT_IMPLEMENTATIONS else 7
+        args.transpiler_seed = 3 if args.implementation in FIXED_LAYOUT_IMPLEMENTATIONS else 7
     if args.transpiler_seed < 0:
         parser.error("transpiler seed must be nonnegative")
     if len(set(args.t_layout_qubits)) != 5:
         parser.error("T-layout qubit names must be distinct")
+    if args.implementation == "parallel_scratch" and tuple(args.t_layout_qubits) != T_LAYOUT_QUBIT_NAMES:
+        parser.error("--t-layout-qubits applies only to the five-qubit T-layout")
     if any(iteration < 0 for iteration in args.iterations):
         parser.error("iterations must be nonnegative")
     args.iterations = sorted(set(args.iterations))
@@ -121,16 +126,18 @@ def compile_experiments(plaintext, ciphertext, iterations, backend, compare_layo
                              implementation=implementation)
         for count in iterations
     ]
-    if implementation in T_LAYOUT_IMPLEMENTATIONS:
+    if implementation in FIXED_LAYOUT_IMPLEMENTATIONS:
         name_to_index = getattr(backend, "qubit_name_to_index", None)
         if name_to_index is None:
             raise RuntimeError("The selected backend cannot map IQM qubit names to indices.")
-        shared_initial_layout = [name_to_index(name) for name in t_layout_qubits]
+        parallel = implementation == "parallel_scratch"
+        qubit_names = PARALLEL_SCRATCH_QUBIT_NAMES if parallel else t_layout_qubits
+        shared_initial_layout = [name_to_index(name) for name in qubit_names]
         optimized = transpile(
             circuits, backend=backend, initial_layout=shared_initial_layout,
             optimization_level=optimization_level, seed_transpiler=transpiler_seed,
         )
-        compiled = {"t_layout": list(optimized)}
+        compiled = {"parallel_scratch" if parallel else "t_layout": list(optimized)}
         if compare_layouts:
             automatic = transpile(
                 circuits, backend=backend, optimization_level=optimization_level,
@@ -170,6 +177,19 @@ def compile_calibrations(backend, key_layouts, *, full=False):
         )
         compiled[layout] = list(pair)
     return compiled
+
+
+def save_counts(path, payload):
+    """Atomically save raw counts or add analysis to the existing export."""
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False,
+    ) as handle:
+        temporary_path = Path(handle.name)
+    try:
+        temporary_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def main():
@@ -251,7 +271,8 @@ def main():
     print(f"Transpiler: optimization level {args.optimization_level}, seed {args.transpiler_seed}")
     print("Dynamical decoupling:", args.dynamical_decoupling)
     if shared_initial_layout is not None:
-        labels = ("key0..key3, scratch" if args.implementation in T_LAYOUT_IMPLEMENTATIONS
+        labels = ("key0..key3, scratch0..scratch1" if args.implementation == "parallel_scratch"
+                  else "key0..key3, scratch" if args.implementation in T_LAYOUT_IMPLEMENTATIONS
                   else "key0..key3" if args.implementation != "work_register"
                   else "key0..key3, work0..work3")
         print(f"Fixed shared starting layout [{labels}]:", shared_initial_layout)
@@ -297,6 +318,52 @@ def main():
         calibration_counts.setdefault(layout, [None] * len(calibrations[layout]))[state_index] = \
             result.get_counts(offset + index)
     data_counts = [result.get_counts(index) for index in range(offset)]
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    prefix = f"hardware_study_{timestamp}"
+    csv_path = args.output_dir / f"{prefix}.csv"
+    counts_path = args.output_dir / f"{prefix}_counts.json"
+    counts_payload = {
+        "job_id": job_id,
+        "backend": backend.name,
+        "calibration_set_id": calibration_set_id,
+        "implementation": args.implementation,
+        "optimization_level": args.optimization_level,
+        "transpiler_seed": args.transpiler_seed,
+        "dynamical_decoupling": args.dynamical_decoupling,
+        "use_metrics": use_metrics,
+        "shots_per_circuit": args.shots,
+        "plaintext": args.plaintext,
+        "ciphertext": args.ciphertext,
+        "matching_keys": matching_keys,
+        "experiment_counts": [
+            {
+                "layout": mode, "iteration": iteration,
+                "implementation": implementation_by_mode[mode],
+                "physical_key_qubits": key_layouts[(mode, iteration)],
+                "circuit_depth": circuit.depth(),
+                "r_gates": circuit.count_ops().get("r", 0),
+                "cz_gates": circuit.count_ops().get("cz", 0),
+                "counts": data_counts[index],
+            }
+            for index, (mode, iteration, circuit) in enumerate(data_items)
+        ],
+        "readout_calibration_counts": {
+            ",".join(map(str, layout)):
+                {"zero": counts[0], "one": counts[-1]}
+            for layout, counts in calibration_counts.items()
+        },
+    }
+    if args.full_readout_calibration:
+        counts_payload["full_readout_calibration_counts"] = {
+            ",".join(map(str, layout)): {
+                f"{state:0{NUM_BITS}b}": counts for state, counts in enumerate(state_counts)
+            }
+            for layout, state_counts in calibration_counts.items()
+        }
+    save_counts(counts_path, counts_payload)
+    print("Saved raw counts:", counts_path)
+
     local_samples = {}
     full_samples = {}
     for layout, counts in calibration_counts.items():
@@ -311,11 +378,6 @@ def main():
         if full is not None:
             full_samples.update(zip(indices, full.T))
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = f"hardware_study_{timestamp}"
-    csv_path = args.output_dir / f"{prefix}.csv"
-    counts_path = args.output_dir / f"{prefix}_counts.json"
     plot_rows = []
     control_raw = None
     fields = [
@@ -420,39 +482,10 @@ def main():
                     print(f"Iter {iteration} {label} candidate-minus-baseline "
                           f"95% CI {100 * low:+.2f} to {100 * high:+.2f} pp")
 
-    counts_payload = {
-        "job_id": job_id,
-        "backend": backend.name,
-        "calibration_set_id": calibration_set_id,
-        "implementation": args.implementation,
-        "optimization_level": args.optimization_level,
-        "transpiler_seed": args.transpiler_seed,
-        "dynamical_decoupling": args.dynamical_decoupling,
-        "use_metrics": use_metrics,
-        "shots_per_circuit": args.shots,
-        "experiment_counts": [
-            {"layout": mode, "iteration": iteration, "implementation": implementation_by_mode[mode],
-             "counts": data_counts[index]}
-            for index, (mode, iteration, _) in enumerate(data_items)
-        ],
-        "readout_calibration_counts": {
-            ",".join(map(str, layout)):
-                {"zero": counts[0], "one": counts[-1]}
-            for layout, counts in calibration_counts.items()
-        },
-    }
-    if args.full_readout_calibration:
-        counts_payload["full_readout_calibration_counts"] = {
-            ",".join(map(str, layout)): {
-                f"{state:0{NUM_BITS}b}": counts for state, counts in enumerate(state_counts)
-            }
-            for layout, state_counts in calibration_counts.items()
-        }
     if comparison_intervals:
         counts_payload["mitigated_difference_intervals"] = comparison_intervals
-    counts_path.write_text(json.dumps(counts_payload, indent=2), encoding="utf-8")
+        save_counts(counts_path, counts_payload)
     print("Saved:", csv_path)
-    print("Saved raw counts:", counts_path)
     write_experiment_plots(plot_rows, args.output_dir / prefix)
 
 

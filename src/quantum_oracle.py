@@ -209,24 +209,29 @@ def build_t_layout_oracle(plaintext: int, ciphertext: int) -> QuantumCircuit:
     return circuit
 
 
-def build_specialized_t_layout_oracle(
-    plaintext: int, ciphertext: int,
-    phase_network: tuple[tuple[int, int], ...] = T_LAYOUT_PHASE_NETWORK,
-) -> QuantumCircuit:
-    """Mark the ciphertext using the AND value implied by its low two bits."""
+def _ciphertext_check_pattern(plaintext: int, ciphertext: int) -> int:
+    """Translate the ciphertext constraints using the implied S-box AND."""
     if not 0 <= plaintext < 16 or not 0 <= ciphertext < 16:
         raise ValueError("plaintext and ciphertext must be 4-bit values (0 through 15)")
-
-    key = QuantumRegister(NUM_BITS, "key")
-    scratch = QuantumRegister(1, "scratch")
-    circuit = QuantumCircuit(key, scratch, name="toy_cipher_specialized_t_layout_oracle")
     first = ciphertext & 1
     second = first ^ ((ciphertext >> 1) & 1)
     output_third = (ciphertext >> 2) & 1
     third = output_third ^ ((plaintext >> 2) & 1) ^ (first & second)
     fourth = ((ciphertext ^ plaintext) >> 3) ^ output_third
     low_pattern = (first | (second << 1)) ^ (plaintext & 3)
-    zero_controls = [key[bit] for bit in range(2) if not ((low_pattern >> bit) & 1)]
+    return low_pattern | (third << 2) | (fourth << 3)
+
+
+def build_specialized_t_layout_oracle(
+    plaintext: int, ciphertext: int,
+    phase_network: tuple[tuple[int, int], ...] = T_LAYOUT_PHASE_NETWORK,
+) -> QuantumCircuit:
+    """Mark the ciphertext using the AND value implied by its low two bits."""
+    pattern = _ciphertext_check_pattern(plaintext, ciphertext)
+    key = QuantumRegister(NUM_BITS, "key")
+    scratch = QuantumRegister(1, "scratch")
+    circuit = QuantumCircuit(key, scratch, name="toy_cipher_specialized_t_layout_oracle")
+    zero_controls = [key[bit] for bit in range(2) if not ((pattern >> bit) & 1)]
     compute_match = RCCXGate()
     controls_and_scratch = [key[0], key[1], scratch[0]]
 
@@ -234,12 +239,57 @@ def build_specialized_t_layout_oracle(
         circuit.x(zero_controls)
     circuit.append(compute_match, controls_and_scratch)
     append_parity_phase(
-        circuit, (scratch[0], key[2], key[3]), 1 | (third << 1) | (fourth << 2),
+        circuit, (scratch[0], key[2], key[3]), 1 | ((pattern >> 2) << 1),
         phase_network,
     )
     circuit.append(compute_match.inverse(), controls_and_scratch)
     if zero_controls:
         circuit.x(zero_controls)
+    return circuit
+
+
+def _add_parallel_match_phase(circuit, key, scratch, pattern: int) -> None:
+    """Compute two disjoint pair checks, phase-mark their conjunction and uncompute."""
+    zero_controls = [qubit for bit, qubit in enumerate(key) if not ((pattern >> bit) & 1)]
+    first_pair = [key[0], key[1], scratch[0]]
+    second_pair = [key[2], key[3], scratch[1]]
+    compute = RCCXGate()
+    uncompute = compute.inverse()
+    if zero_controls:
+        circuit.x(zero_controls)
+    circuit.append(compute, first_pair)
+    circuit.append(compute, second_pair)
+    circuit.cz(scratch[0], scratch[1])
+    circuit.append(uncompute, second_pair)
+    circuit.append(uncompute, first_pair)
+    if zero_controls:
+        circuit.x(zero_controls)
+
+
+def build_parallel_scratch_oracle(plaintext: int, ciphertext: int) -> QuantumCircuit:
+    """Mark the same cipher predicate using two clean scratch qubits."""
+    key = QuantumRegister(NUM_BITS, "key")
+    scratch = QuantumRegister(2, "scratch")
+    circuit = QuantumCircuit(key, scratch, name="toy_cipher_parallel_scratch_oracle")
+    _add_parallel_match_phase(circuit, key, scratch, _ciphertext_check_pattern(plaintext, ciphertext))
+    return circuit
+
+
+def build_parallel_scratch_grover_circuit(
+    plaintext: int, ciphertext: int, iterations: int,
+) -> QuantumCircuit:
+    """Use parallel scratch checks in both the oracle and diffuser."""
+    if iterations < 0:
+        raise ValueError("iterations must be nonnegative")
+    oracle = build_parallel_scratch_oracle(plaintext, ciphertext)
+    key, scratch = oracle.qregs
+    circuit = QuantumCircuit(key, scratch, name="toy_cipher_parallel_scratch_grover")
+    circuit.h(key)
+    for _ in range(iterations):
+        circuit.compose(oracle, inplace=True)
+        circuit.h(key)
+        _add_parallel_match_phase(circuit, key, scratch, 0)
+        circuit.h(key)
     return circuit
 
 
@@ -345,29 +395,42 @@ def validate_inplace_oracle(
     return matching_keys
 
 
-def validate_t_layout_oracle(plaintext: int, ciphertext: int) -> list[int]:
+def validate_t_layout_oracle(
+    plaintext: int, ciphertext: int, *, specialized: bool = False, reordered: bool = False,
+) -> list[int]:
     """Check every key's phase and verify the scratch qubit is uncomputed."""
-    oracle = build_t_layout_oracle(plaintext, ciphertext)
+    if specialized or reordered:
+        phase_network = (
+            T_LAYOUT_REORDERED_PHASE_NETWORK if reordered else T_LAYOUT_PHASE_NETWORK
+        )
+        oracle = build_specialized_t_layout_oracle(plaintext, ciphertext, phase_network)
+    else:
+        oracle = build_t_layout_oracle(plaintext, ciphertext)
+    return _validate_scratch_oracle(oracle, plaintext, ciphertext)
+
+
+def _validate_scratch_oracle(oracle: QuantumCircuit, plaintext: int, ciphertext: int) -> list[int]:
+    """Verify the key phase and clean scratch on every basis key."""
     matching_keys = []
     for candidate in range(1 << NUM_BITS):
-        circuit = QuantumCircuit(NUM_BITS + 1)
+        circuit = QuantumCircuit(oracle.num_qubits)
         for bit in range(NUM_BITS):
             if (candidate >> bit) & 1:
                 circuit.x(bit)
-        circuit.compose(oracle, qubits=range(NUM_BITS + 1), inplace=True)
+        circuit.compose(oracle, inplace=True)
         state = Statevector.from_instruction(circuit).data
         expected_match = encrypt(candidate, plaintext) == ciphertext
         expected_phase = -1 if expected_match else 1
         if abs(state[candidate] - expected_phase) > VALIDATION_TOLERANCE:
             raise AssertionError(
-                f"T-layout key 0x{candidate:X}: expected phase {expected_phase}, "
+                f"{oracle.name}, key 0x{candidate:X}: expected phase {expected_phase}, "
                 f"got {state[candidate]}"
             )
         leakage = sum(abs(value) ** 2 for index, value in enumerate(state)
                       if index != candidate)
         if leakage > VALIDATION_TOLERANCE:
             raise AssertionError(
-                f"T-layout oracle changed key 0x{candidate:X} or left scratch data behind"
+                f"{oracle.name} changed key 0x{candidate:X} or left scratch data behind"
             )
         if expected_match:
             matching_keys.append(candidate)
@@ -382,19 +445,21 @@ def main() -> None:
     ciphertext = read_nibble("Ciphertext", CIPHERTEXT)
 
     matches = validate_oracle(plaintext, ciphertext)
-    inplace_matches = validate_inplace_oracle(plaintext, ciphertext)
-    optimized_matches = validate_inplace_oracle(
-        plaintext, ciphertext, optimized=True
-    )
-    t_layout_matches = validate_t_layout_oracle(plaintext, ciphertext)
-    if (inplace_matches != matches or optimized_matches != matches
-            or t_layout_matches != matches):
-        raise AssertionError(
-            f"standard oracle matches {matches}, in-place matches {inplace_matches}, "
-            f"optimized in-place matches {optimized_matches}, T-layout matches {t_layout_matches}"
-        )
+    variants = {
+        "in-place": validate_inplace_oracle(plaintext, ciphertext),
+        "optimized in-place": validate_inplace_oracle(plaintext, ciphertext, optimized=True),
+        "T-layout": validate_t_layout_oracle(plaintext, ciphertext),
+        "specialized T-layout": validate_t_layout_oracle(plaintext, ciphertext, specialized=True),
+        "reordered T-layout": validate_t_layout_oracle(plaintext, ciphertext, reordered=True),
+        "parallel scratch": _validate_scratch_oracle(
+            build_parallel_scratch_oracle(plaintext, ciphertext), plaintext, ciphertext,
+        ),
+    }
+    for label, variant_matches in variants.items():
+        if variant_matches != matches:
+            raise AssertionError(f"standard oracle matches {matches}, {label} matches {variant_matches}")
     print("\nIdeal statevector validation passed for all 16 key inputs.")
-    print("All four implementations mark the same key(s).")
+    print(f"All {len(variants) + 1} implementations mark the same key(s).")
     print(f"Marked key(s): {', '.join(f'0x{key:X}' for key in matches)}")
     print("All temporary work and scratch qubits return to zero.")
     if plaintext == PLAINTEXT and ciphertext == CIPHERTEXT:

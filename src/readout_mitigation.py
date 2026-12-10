@@ -62,19 +62,18 @@ def readout_matrix(zero_counts: dict[str, int], one_counts: dict[str, int]):
 
 def mitigate_readout(counts: dict[str, int], confusion_matrix) -> list[float]:
     """Invert estimated readout errors and project onto probabilities."""
-    return _correct_probabilities(counts_to_probabilities(counts), confusion_matrix)
+    return _correct_probabilities(counts_to_probabilities(counts), confusion_matrix).tolist()
 
 
-def _correct_probabilities(probabilities, confusion_matrix) -> list[float]:
+def _correct_probabilities(probabilities, confusion_matrix):
+    """Correct one probability vector or several vectors arranged as columns."""
     import numpy as np
 
-    observed = np.asarray(probabilities)
+    observed = np.asarray(probabilities, dtype=float)
     corrected = np.linalg.lstsq(np.asarray(confusion_matrix), observed, rcond=None)[0]
     corrected = np.clip(corrected, 0.0, None)
-    total = corrected.sum()
-    if total == 0:
-        return observed.tolist()
-    return (corrected / total).tolist()
+    totals = corrected.sum(axis=0)
+    return np.divide(corrected, totals, out=observed.copy(), where=totals != 0)
 
 
 def correlated_readout_matrix(calibration_counts):
@@ -107,21 +106,25 @@ def joint_readout_bootstrap(data_counts, calibration_counts, matching_keys, *,
                 for value, count in enumerate(draw)}
 
     calibration_draws = [resample(counts) for counts in calibration_counts]
-    data_draws = [resample(counts) / sum(counts.values()) for counts in data_counts]
+    if not data_counts:
+        empty = np.empty((resamples, 0))
+        return empty, empty.copy() if full else None
+    data_draws = np.stack(
+        [resample(counts) / sum(counts.values()) for counts in data_counts], axis=-1
+    )
     local_samples = np.empty((resamples, len(data_counts)))
     full_samples = np.empty_like(local_samples) if full else None
     for trial in range(resamples):
         local = readout_matrix(as_counts(calibration_draws[0][trial]),
                                as_counts(calibration_draws[-1][trial]))
+        observed = data_draws[trial]
+        corrected = _correct_probabilities(observed, local)
+        local_samples[trial] = corrected[matching_keys, :].sum(axis=0)
         if full:
             columns = np.asarray([draws[trial] for draws in calibration_draws]).T
             correlated = columns / columns.sum(axis=0)
-        for column, draws in enumerate(data_draws):
-            corrected = _correct_probabilities(draws[trial], local)
-            local_samples[trial, column] = sum(corrected[key] for key in matching_keys)
-            if full:
-                corrected = _correct_probabilities(draws[trial], correlated)
-                full_samples[trial, column] = sum(corrected[key] for key in matching_keys)
+            corrected = _correct_probabilities(observed, correlated)
+            full_samples[trial] = corrected[matching_keys, :].sum(axis=0)
     return local_samples, full_samples
 
 

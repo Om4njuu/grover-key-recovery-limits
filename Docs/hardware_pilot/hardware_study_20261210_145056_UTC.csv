@@ -1,2 +1,0 @@
-job_id,backend,calibration_set_id,use_metrics,implementation,optimization_level,transpiler_seed,dynamical_decoupling,plaintext,ciphertext,matching_keys,iteration,layout,shots,ideal_success,raw_success,raw_se,mitigated_success,physical_key_qubits,circuit_depth,r_gates,cz_gates
-01a2606f-7261-756d-9d13-baa5728be27f,garnet,79224382-085d-4234-b1ec-989818e07c19,True,t_layout_optimized,2,3,True,0x6,0x7,0xB,2,t_layout,2048,0.9084472656249962,0.44873046875,0.010990306345905834,0.46802716847595455,7;3;13;12,116,98,61

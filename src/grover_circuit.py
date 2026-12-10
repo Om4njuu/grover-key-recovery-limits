@@ -8,6 +8,7 @@ from .quantum_oracle import (
     NUM_BITS,
     build_inplace_oracle,
     build_oracle,
+    build_parallel_scratch_grover_circuit,
     build_t_layout_grover_circuit,
 )
 
@@ -19,6 +20,7 @@ IMPLEMENTATION_QUBITS = {
     "t_layout_optimized": NUM_BITS + 1,
     "t_layout_specialized": NUM_BITS + 1,
     "t_layout_reordered": NUM_BITS + 1,
+    "parallel_scratch": NUM_BITS + 2,
 }
 
 
@@ -52,17 +54,23 @@ def build_grover_circuit(
     the key register alone; the optimized option uses relative-phase Toffoli
     and a multi-controlled-Z phase test. ``t_layout_optimized`` uses four key
     qubits and one clean scratch qubit with the fused parity-phase oracle.
+    ``parallel_scratch`` uses two clean scratch qubits for parallel pair checks.
     """
     if implementation not in IMPLEMENTATION_QUBITS:
         raise ValueError(f"implementation must be one of {', '.join(IMPLEMENTATION_QUBITS)}")
     if iterations < 0:
         raise ValueError("iterations must be nonnegative")
 
-    if implementation in ("t_layout_optimized", "t_layout_specialized", "t_layout_reordered"):
+    if implementation == "parallel_scratch":
+        circuit = build_parallel_scratch_grover_circuit(plaintext, ciphertext, iterations)
+    elif implementation in ("t_layout_optimized", "t_layout_specialized", "t_layout_reordered"):
         circuit = build_t_layout_grover_circuit(
             plaintext, ciphertext, iterations, specialized=implementation != "t_layout_optimized",
             reordered=implementation == "t_layout_reordered",
         )
+    else:
+        circuit = None
+    if circuit is not None:
         if measure:
             result = ClassicalRegister(NUM_BITS, "result")
             circuit.add_register(result)

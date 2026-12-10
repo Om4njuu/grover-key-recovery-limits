@@ -1,4 +1,0 @@
-iterations,all_to_all_cz,garnet_topology_cz,delta_cz,all_to_all_inserted_swaps,garnet_inserted_swaps,delta_swaps,delta_cz_minus_3_delta_swaps,all_to_all_depth,garnet_topology_depth,initial_layout_indices,initial_layout_iqm_names,optimization_level,seed_transpiler
-1,115,115,0,0,0,0,0,421,421,9;10;11;14;15;16;18;19,QB10;QB11;QB12;QB15;QB16;QB17;QB19;QB20,0,7
-2,236,236,0,0,0,0,0,834,834,9;10;11;14;15;16;18;19,QB10;QB11;QB12;QB15;QB16;QB17;QB19;QB20,0,7
-3,396,396,0,0,0,0,0,1281,1281,9;10;11;14;15;16;18;19,QB10;QB11;QB12;QB15;QB16;QB17;QB19;QB20,0,7
