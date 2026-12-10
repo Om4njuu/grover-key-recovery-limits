@@ -9,7 +9,11 @@ from iqm.qiskit_iqm.fake_backends.fake_garnet import IQMFakeGarnet
 from src.classical_search import CIPHERTEXT, PLAINTEXT, exhaustive_search, read_nibble
 from src.fake_backend_runner import run_seeded
 from src.experiment_plots import write_experiment_plots
-from src.grover_circuit import build_grover_circuit, ideal_success_probability
+from src.grover_circuit import (
+    build_grover_circuit,
+    ideal_success_probability,
+    logical_qubit_count,
+)
 from src.readout_mitigation import (
     bootstrap_mitigated_success,
     calibrate_readout_layouts,
@@ -17,6 +21,8 @@ from src.readout_mitigation import (
     mitigate_readout,
     readout_matrix,
 )
+
+T_LAYOUT_QUBIT_NAMES = ("QB8", "QB4", "QB14", "QB13", "QB9")
 
 
 def parse_arguments() -> tuple[argparse.Namespace, list[int]]:
@@ -45,6 +51,20 @@ def parse_arguments() -> tuple[argparse.Namespace, list[int]]:
         help="compare automatic placement with a shared initial placement",
     )
     parser.add_argument(
+        "--implementation",
+        choices=("work_register", "inplace", "inplace_optimized", "t_layout_optimized"),
+        default="work_register",
+        help="circuit implementation (default: original 8-qubit work-register circuit)",
+    )
+    parser.add_argument(
+        "--optimization-level", type=int, choices=range(4), default=None,
+        help="Qiskit optimization level (default: 2 for T-layout; otherwise 1)",
+    )
+    parser.add_argument(
+        "--transpiler-seed", type=int, default=None,
+        help="transpiler seed (default: 3 for T-layout; otherwise 7)",
+    )
+    parser.add_argument(
         "--plot-dir", type=Path, default=Path("result"),
         help="directory for automatically generated plots (default: result)",
     )
@@ -54,6 +74,12 @@ def parse_arguments() -> tuple[argparse.Namespace, list[int]]:
         parser.error("shots must be positive")
     if args.seed < 0:
         parser.error("seed must be nonnegative")
+    if args.transpiler_seed is not None and args.transpiler_seed < 0:
+        parser.error("transpiler seed must be nonnegative")
+    if args.optimization_level is None:
+        args.optimization_level = 2 if args.implementation == "t_layout_optimized" else 1
+    if args.transpiler_seed is None:
+        args.transpiler_seed = 3 if args.implementation == "t_layout_optimized" else 7
     if args.max_iterations is not None:
         if args.max_iterations < 0:
             parser.error("max iterations must be nonnegative")
@@ -65,34 +91,51 @@ def parse_arguments() -> tuple[argparse.Namespace, list[int]]:
     return args, iterations
 
 
-def compile_circuits(plaintext, ciphertext, iterations, backend, compare_layouts):
+def compile_circuits(plaintext, ciphertext, iterations, backend, compare_layouts,
+                     implementation="work_register", optimization_level=1,
+                     transpiler_seed=7):
     """Compile automatic circuits and, optionally, a shared-start comparison."""
     circuits = [
-        build_grover_circuit(plaintext, ciphertext, count, measure=True)
+        build_grover_circuit(plaintext, ciphertext, count, measure=True,
+                             implementation=implementation)
         for count in iterations
     ]
-    auto_compiled = transpile(
-        circuits, backend=backend, optimization_level=1, seed_transpiler=7
-    )
-    compiled_by_mode = {"auto": auto_compiled}
-    common_initial_layout = None
-
-    if compare_layouts:
-        reference_index = iterations.index(1) if 1 in iterations else next(
-            (i for i, count in enumerate(iterations) if count > 0), 0
+    if implementation == "t_layout_optimized":
+        name_to_index = getattr(backend, "qubit_name_to_index", None)
+        if name_to_index is None:
+            raise RuntimeError("The selected backend cannot map IQM qubit names to indices.")
+        common_initial_layout = [name_to_index(name) for name in T_LAYOUT_QUBIT_NAMES]
+        optimized = transpile(
+            circuits, backend=backend, initial_layout=common_initial_layout,
+            optimization_level=optimization_level, seed_transpiler=transpiler_seed,
         )
-        reference = auto_compiled[reference_index]
-        initial_map = reference.layout.initial_layout.get_virtual_bits()
-        common_initial_layout = [
-            initial_map[qubit] for qubit in circuits[reference_index].qubits
-        ]
-        compiled_by_mode["fixed"] = transpile(
-            circuits,
-            backend=backend,
-            initial_layout=common_initial_layout,
-            optimization_level=1,
-            seed_transpiler=7,
+        compiled_by_mode = {"t_layout": list(optimized)}
+        if compare_layouts:
+            automatic = transpile(
+                circuits, backend=backend, optimization_level=optimization_level,
+                seed_transpiler=transpiler_seed,
+            )
+            compiled_by_mode["auto"] = list(automatic)
+    else:
+        auto_compiled = transpile(
+            circuits, backend=backend, optimization_level=optimization_level,
+            seed_transpiler=transpiler_seed,
         )
+        compiled_by_mode = {"auto": list(auto_compiled)}
+        common_initial_layout = None
+        if compare_layouts:
+            reference_index = iterations.index(1) if 1 in iterations else next(
+                (i for i, count in enumerate(iterations) if count > 0), 0
+            )
+            reference = auto_compiled[reference_index]
+            initial_map = reference.layout.initial_layout.get_virtual_bits()
+            common_initial_layout = [
+                initial_map[qubit] for qubit in circuits[reference_index].qubits
+            ]
+            compiled_by_mode["fixed"] = list(transpile(
+                circuits, backend=backend, initial_layout=common_initial_layout,
+                optimization_level=optimization_level, seed_transpiler=transpiler_seed,
+            ))
     return circuits, compiled_by_mode, common_initial_layout
 
 
@@ -114,7 +157,7 @@ def simulate_and_calibrate(compiled_by_mode, backend, shots, seed):
 def collect_result_rows(
     iterations, matching_keys, compiled_by_mode, results_by_mode,
     calibration_by_mode, backend, plaintext, ciphertext, shots, seed,
-    bootstrap_resamples=200,
+    bootstrap_resamples=200, implementation="work_register",
 ):
     """Calculate success and resource metrics for all rows in the table."""
     headers = (
@@ -146,7 +189,8 @@ def collect_result_rows(
                 resamples=bootstrap_resamples,
             )
             ideal_success = ideal_success_probability(
-                plaintext, ciphertext, iteration, matching_keys
+                plaintext, ciphertext, iteration, matching_keys,
+                implementation=implementation,
             )
             plot_rows.append({
                 "seed": seed,
@@ -210,24 +254,31 @@ def main() -> None:
 
     backend = IQMFakeGarnet()
     _, compiled_by_mode, common_initial_layout = compile_circuits(
-        plaintext, ciphertext, iterations, backend, args.compare_layouts
+        plaintext, ciphertext, iterations, backend, args.compare_layouts,
+        args.implementation, args.optimization_level, args.transpiler_seed,
     )
     results_by_mode, calibration_by_mode = simulate_and_calibrate(
         compiled_by_mode, backend, args.shots, args.seed
     )
 
     print(f"\nMatching key(s): {', '.join(f'0x{k:X}' for k in matching_keys)}")
+    print(f"Oracle implementation: {args.implementation}; logical qubits: "
+          f"{logical_qubit_count(args.implementation)}")
     print(f"Backend model: IQMFakeGarnet; shots={args.shots}")
     print(f"Seeds: simulator={args.seed}, calibration={args.seed + 10_000}, "
-          "transpiler=7")
+          f"transpiler={args.transpiler_seed}; optimization={args.optimization_level}")
     if common_initial_layout is not None:
         names = [backend.index_to_qubit_name(i) for i in common_initial_layout]
-        print("Shared starting layout [key0..key3, work0..work3] -> "
+        labels = ("key0..key3, scratch" if args.implementation == "t_layout_optimized"
+                  else "key0..key3" if args.implementation != "work_register"
+                  else "key0..key3, work0..work3")
+        print(f"Shared starting layout [{labels}] -> "
               + ", ".join(names))
 
     headers, rows, layout_lines, plot_rows = collect_result_rows(
         iterations, matching_keys, compiled_by_mode, results_by_mode,
         calibration_by_mode, backend, plaintext, ciphertext, args.shots, args.seed,
+        implementation=args.implementation,
     )
     print_results(headers, rows, layout_lines)
     print("\nReadout mitigation uses |0000> and |1111> calibration circuits and assumes "

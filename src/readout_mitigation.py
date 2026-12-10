@@ -6,10 +6,11 @@ from .fake_backend_runner import run_seeded
 from .quantum_oracle import NUM_BITS
 
 
-def build_readout_calibration_circuits() -> list[QuantumCircuit]:
-    """Prepare |0000> and |1111> to estimate each key bit's readout errors."""
+def build_readout_calibration_circuits(*, full: bool = False) -> list[QuantumCircuit]:
+    """Prepare the two endpoint states or every basis state in key order."""
     circuits = []
-    for prepared_value in (0, (1 << NUM_BITS) - 1):
+    states = range(1 << NUM_BITS) if full else (0, (1 << NUM_BITS) - 1)
+    for prepared_value in states:
         key = QuantumRegister(NUM_BITS, "key")
         result = ClassicalRegister(NUM_BITS, "result")
         circuit = QuantumCircuit(key, result)
@@ -61,15 +62,67 @@ def readout_matrix(zero_counts: dict[str, int], one_counts: dict[str, int]):
 
 def mitigate_readout(counts: dict[str, int], confusion_matrix) -> list[float]:
     """Invert estimated readout errors and project onto probabilities."""
+    return _correct_probabilities(counts_to_probabilities(counts), confusion_matrix)
+
+
+def _correct_probabilities(probabilities, confusion_matrix) -> list[float]:
     import numpy as np
 
-    observed = np.asarray(counts_to_probabilities(counts))
+    observed = np.asarray(probabilities)
     corrected = np.linalg.lstsq(np.asarray(confusion_matrix), observed, rcond=None)[0]
     corrected = np.clip(corrected, 0.0, None)
     total = corrected.sum()
     if total == 0:
         return observed.tolist()
     return (corrected / total).tolist()
+
+
+def correlated_readout_matrix(calibration_counts):
+    """Estimate P(measured | prepared) using one column per basis state."""
+    import numpy as np
+
+    if len(calibration_counts) != 1 << NUM_BITS:
+        raise ValueError("Full readout calibration requires counts for every key state")
+    return np.asarray([counts_to_probabilities(counts) for counts in calibration_counts]).T
+
+
+def joint_readout_bootstrap(data_counts, calibration_counts, matching_keys, *,
+                            seed=42, resamples=2000):
+    """Return readout-corrected samples with common calibration draws across circuits.
+
+    The first array uses the two-state model. The second uses the full
+    assignment matrix when all prepared states are available.
+    """
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    full = len(calibration_counts) == 1 << NUM_BITS
+
+    def resample(counts):
+        shots = sum(counts.values())
+        return rng.multinomial(shots, counts_to_probabilities(counts), size=resamples)
+
+    def as_counts(draw):
+        return {format(value, f"0{NUM_BITS}b"): int(count)
+                for value, count in enumerate(draw)}
+
+    calibration_draws = [resample(counts) for counts in calibration_counts]
+    data_draws = [resample(counts) / sum(counts.values()) for counts in data_counts]
+    local_samples = np.empty((resamples, len(data_counts)))
+    full_samples = np.empty_like(local_samples) if full else None
+    for trial in range(resamples):
+        local = readout_matrix(as_counts(calibration_draws[0][trial]),
+                               as_counts(calibration_draws[-1][trial]))
+        if full:
+            columns = np.asarray([draws[trial] for draws in calibration_draws]).T
+            correlated = columns / columns.sum(axis=0)
+        for column, draws in enumerate(data_draws):
+            corrected = _correct_probabilities(draws[trial], local)
+            local_samples[trial, column] = sum(corrected[key] for key in matching_keys)
+            if full:
+                corrected = _correct_probabilities(draws[trial], correlated)
+                full_samples[trial, column] = sum(corrected[key] for key in matching_keys)
+    return local_samples, full_samples
 
 
 def bootstrap_mitigated_success(
