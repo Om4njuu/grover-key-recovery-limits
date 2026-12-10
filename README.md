@@ -27,6 +27,17 @@ The six-qubit `parallel_scratch` circuit computes two pairwise checks in paralle
 
 In the direct all-key comparison at plaintext `0x6`, mean two-round raw recovery rose from **52.64% to 57.01%**. The six-qubit circuit improved recovery for **all 16 keys**. Each pair ran in the same job, with a zero-round control for each physical layout and 1,024 shots per circuit. The **+4.37 pp** mean gain had an approximate 95% shot-noise interval of **+3.29 to +5.45 pp**. Mean control recovery was 6.05% for the five-qubit layout and 6.35% for the six-qubit layout. The six-qubit circuit uses an extra scratch qubit and moves one measured key qubit, so this comparison measures the combined effect of the circuit and placement changes. The per-key CSV and four raw-count exports are in the local `result/hardware_pilot/` archive under `hardware_parallel_scratch_key_sweep_20261210_185919_711975_UTC`.
 
+## Exact, simulated, and hardware recovery for the final circuit
+
+We simulated the final six-qubit circuit in Fake Garnet for all 16 target keys at plaintext `0x6`. The simulation used two rounds, **46 CZ gates**, **depth 52**, the same physical layout as the hardware sweep, 20 simulator seeds per key, and 1,024 shots per circuit and seed. Both environments used transpiler optimization level 2 and transpiler seed 3. Fake Garnet uses a bundled noise model, while the live execution used dynamical decoupling.
+
+| Comparison | Exact, no noise | Fake Garnet | Raw Garnet | Readout-corrected Garnet |
+|---|---:|---:|---:|---:|
+| Key `0xB`, single hardware job | 90.84% | 52.77% | 57.81% | 59.81% |
+| Mean across all 16 keys | 90.84% | 52.85% | 57.01% | — |
+
+Across seeds, the simulated `0xB` estimates ranged from **49.02% to 57.03%**. The single-key hardware result used 1,024 shots and two readout calibration circuits. Its corrected estimate has a 95% bootstrap interval of **56.54% to 63.21%**. The all-key hardware sweep used raw recovery with a zero-round control on each physical layout. Simulation results are saved locally in `result/hardware_pilot/parallel_scratch_matched_fake_garnet.csv`. The single-key hardware CSV is archived under `result/docs/hardware_pilot/hardware_study_20261210_180717_UTC.csv`.
+
 ## Gate noise and Grover rounds
 
 A repeated eight-pair sample compares exact probabilities, Fake Garnet averages over 20 simulator seeds, and live Garnet averages over two jobs.
@@ -102,3 +113,11 @@ To preview the six-qubit candidate without a hardware job:
 ```powershell
 python grover_hardware_pilot.py --implementation parallel_scratch --iterations 0 2 --shots 1024 --dynamical-decoupling --offline
 ```
+
+To reproduce the six-qubit Fake Garnet results used in the presentation:
+
+```powershell
+python -m src.grover_parallel_scratch_simulation
+```
+
+The script runs locally and writes the rerun CSV to `result/hardware_pilot/`.
