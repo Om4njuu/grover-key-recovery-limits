@@ -15,11 +15,11 @@ from .readout_mitigation import mitigate_readout, readout_matrix
 
 def block_contrast(job_rows):
     """Equal-job ON minus OFF and conditional 95% Wilson-based shot interval."""
-    if tuple(row["dd"] for row in job_rows) != DD_ORDER:
-        raise ValueError("A block contrast needs four jobs in OFF, ON, ON, OFF order")
+    if tuple(row["dd"] for row in job_rows) not in (DD_ORDER, tuple(not value for value in DD_ORDER)):
+        raise ValueError("A block contrast needs a balanced symmetric four-job DD order")
     rates = [row["hits"] / row["shots"] for row in job_rows]
     intervals = [wilson(row["hits"], row["shots"]) for row in job_rows]
-    weights = (-0.5, 0.5, 0.5, -0.5)
+    weights = tuple(0.5 if row["dd"] else -0.5 for row in job_rows)
     delta = sum(weight * p for weight, p in zip(weights, rates))
     lower, upper = [], []
     for weight, p, (lo, hi) in zip(weights, rates, intervals):
@@ -32,7 +32,7 @@ def block_contrast(job_rows):
 def load_study(directory):
     """Validate slot identity, circuit metadata and recorded histograms."""
     plan = json.loads((directory / "plan.json").read_text(encoding="utf-8"))
-    if plan["jobs"] != job_plan():
+    if plan["jobs"] not in (job_plan(), job_plan(counterbalanced=True)):
         raise ValueError("Saved job plan differs from the balanced study design")
     entries = plan["circuits"]
     expected_data = [(key, rounds) for key in KEYS for rounds in ROUNDS]
@@ -195,7 +195,8 @@ def write_report(output, rows, results, excluded):
     write_table(output / "per_block_key.csv", results)
     text = ["# Garnet DD robustness study\n",
             "Six-qubit `parallel_scratch`, keys `0x1`, `0x2`, and `0xB`, and 1,024 shots per circuit. "
-            "The primary endpoint is raw two-round recovery. Each block submits OFF, ON, ON, OFF. "
+            "The primary endpoint is raw two-round recovery. DD ordering is recorded in plan.json; "
+            "the study supports fixed or alternating symmetric orders. "
             "Zero-round circuits check the 6.25% ideal guessing baseline. Readout calibration uses "
             "the same measured outcomes to adjust an estimate. It cannot change any shot.\n",
             "## Results\n"]
@@ -232,7 +233,8 @@ def write_report(output, rows, results, excluded):
                  "conditions and are not independent replications. Intervals are per comparison, with no "
                  "multiple-testing adjustment.\n",
                  "The symmetric order balances job position against linear drift if time gaps are similar. "
-                 "DD ON always occupies the inner slots. Unequal queue gaps, nonlinear drift, or "
+                 "In the legacy fixed-order protocol DD ON always occupies the inner slots; the optional "
+                 "alternating protocol counterbalances this across blocks. Unequal queue gaps, nonlinear drift, or "
                  "systematic position effects can still confound the "
                  "comparison. Compare server execution timestamps when supplied. A common calibration ID "
                  "does not establish stationary hardware. These data can characterize repeatability under "
