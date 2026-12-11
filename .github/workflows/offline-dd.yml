@@ -24,7 +24,7 @@ jobs:
       - name: Install offline dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install qiskit qiskit-aer qiskit-iqm iqm-client numpy scipy matplotlib
+          python -m pip install qiskit qiskit-aer 'qiskit-iqm<18.0' iqm-client numpy scipy matplotlib
       - name: Run DD unit tests
         run: python -m unittest tests.test_dd_robustness -v
       - name: Compile counterbalanced dry-run (no hardware submission)
