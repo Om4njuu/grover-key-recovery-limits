@@ -27,10 +27,12 @@ SHOTS = 1024
 IMPLEMENTATION = "parallel_scratch"
 
 
-def job_plan():
+def job_plan(counterbalanced=False):
+    """Keep the original design by default; optionally reverse DD positions in even blocks."""
     return [{"block": block, "position": position, "dd": enabled}
             for block in range(1, BLOCKS + 1)
-            for position, enabled in enumerate(DD_ORDER, 1)]
+            for position, enabled in enumerate(
+                DD_ORDER if not counterbalanced or block % 2 else tuple(not value for value in DD_ORDER), 1)]
 
 
 def compile_plan(backend):
@@ -89,7 +91,7 @@ def show_plan(plan):
                          for kind in ("grover", "calibration"))
     print(f"Total {data + calibration:,} shots ({data:,} data + {calibration:,} calibration)")
     print(f"Exposed backend limits: {plan['limits']}. Runtime and credits unavailable in preview.")
-    print("Each job completes before the next submission. DD order is fixed and symmetric.")
+    print("Each job completes before the next submission. DD order is recorded in plan.json.")
 
 
 def utc_now():
@@ -180,6 +182,8 @@ def main():
     mode.add_argument("--live-preview", action="store_true", help="validate live circuits without submission")
     mode.add_argument("--submit", action="store_true", help="submit 16 paid live jobs sequentially")
     parser.add_argument("--output-dir", type=Path, default=Path("result/dd_robustness"))
+    parser.add_argument("--counterbalanced", action="store_true",
+                        help="alternate OFF ON ON OFF and ON OFF OFF ON across blocks")
     args = parser.parse_args()
     calibration_id = None
     use_live_backend = args.submit or args.live_preview
@@ -208,7 +212,7 @@ def main():
             "optimization_level": OPTIMIZATION_LEVEL, "transpiler_seed": TRANSPILER_SEED,
             "requested_calibration_set_id": str(calibration_id) if calibration_id else None,
             "use_metrics": use_live_backend, "heralding_mode": "none", "compiled_circuit_sha256": digest,
-            "jobs": job_plan(), "circuits": entries, "limits": limits}
+            "jobs": job_plan(counterbalanced=args.counterbalanced), "circuits": entries, "limits": limits}
     show_plan(plan)
     if args.submit:
         run_jobs(backend, plan, circuits, args.output_dir)
