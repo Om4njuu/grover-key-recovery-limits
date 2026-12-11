@@ -1,0 +1,114 @@
+{
+  "job_id": "01a260b4-0c38-7319-bfbe-75182766998b",
+  "backend": "garnet",
+  "calibration_set_id": "79224382-085d-4234-b1ec-989818e07c19",
+  "implementation": "t_layout_optimized",
+  "optimization_level": 2,
+  "transpiler_seed": 3,
+  "dynamical_decoupling": true,
+  "use_metrics": true,
+  "shots_per_circuit": 2000,
+  "experiment_counts": [
+    {
+      "layout": "control",
+      "iteration": 0,
+      "implementation": "t_layout_optimized",
+      "counts": {
+        "0011": 122,
+        "1110": 115,
+        "1001": 118,
+        "1111": 114,
+        "0101": 125,
+        "0100": 145,
+        "0111": 141,
+        "0000": 131,
+        "0110": 129,
+        "1100": 135,
+        "1101": 114,
+        "0001": 124,
+        "0010": 148,
+        "1010": 111,
+        "1000": 112,
+        "1011": 116
+      }
+    },
+    {
+      "layout": "t_layout",
+      "iteration": 2,
+      "implementation": "t_layout_optimized",
+      "counts": {
+        "1001": 53,
+        "0011": 104,
+        "0010": 1009,
+        "1110": 70,
+        "0100": 81,
+        "0110": 78,
+        "0111": 73,
+        "0101": 52,
+        "0001": 79,
+        "1010": 62,
+        "1011": 39,
+        "0000": 84,
+        "1000": 59,
+        "1111": 52,
+        "1100": 58,
+        "1101": 47
+      }
+    },
+    {
+      "layout": "t_layout_specialized",
+      "iteration": 2,
+      "implementation": "t_layout_specialized",
+      "counts": {
+        "0010": 1100,
+        "1100": 43,
+        "0110": 72,
+        "0100": 43,
+        "0000": 121,
+        "1010": 57,
+        "0101": 58,
+        "1101": 40,
+        "0011": 99,
+        "0111": 62,
+        "1011": 48,
+        "0001": 71,
+        "1001": 51,
+        "1111": 38,
+        "1000": 39,
+        "1110": 58
+      }
+    }
+  ],
+  "readout_calibration_counts": {
+    "7,3,13,12": {
+      "zero": {
+        "0000": 1945,
+        "1000": 14,
+        "0001": 10,
+        "0010": 12,
+        "0100": 19
+      },
+      "one": {
+        "1111": 1921,
+        "1101": 18,
+        "1011": 15,
+        "0111": 22,
+        "1110": 17,
+        "0101": 1,
+        "1100": 1,
+        "0110": 2,
+        "0011": 3
+      }
+    }
+  },
+  "mitigated_difference_intervals": [
+    {
+      "iteration": 2,
+      "readout_model": "two-state",
+      "candidate": "t_layout_specialized",
+      "baseline": "t_layout_optimized",
+      "ci_low": 0.014557434032637775,
+      "ci_high": 0.07904744406954654
+    }
+  ]
+}

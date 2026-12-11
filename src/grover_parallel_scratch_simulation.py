@@ -17,7 +17,7 @@ from src.quantum_oracle import NUM_BITS
 
 IMPLEMENTATION = "parallel_scratch"
 ROUNDS = 2
-SHOTS = 1024
+SHOTS = 512
 SEEDS = range(1, 21)
 
 

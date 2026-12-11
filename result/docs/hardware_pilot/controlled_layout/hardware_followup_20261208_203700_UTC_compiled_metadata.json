@@ -1,0 +1,1036 @@
+{
+  "backend": "garnet",
+  "calibration_set_id": "71340e4b-fd00-41bd-aa9d-0ce56ebaa3ea",
+  "use_metrics": true,
+  "iterations": [
+    0,
+    1,
+    2
+  ],
+  "layouts": [
+    "higher_cz_fidelity",
+    "lower_cz_fidelity"
+  ],
+  "shots_per_circuit": 2048,
+  "pairs": [
+    {
+      "plaintext": "0x6",
+      "ciphertext": "0x7"
+    }
+  ],
+  "compiled_circuits_qpy": "hardware_followup_20261208_203700_UTC_compiled_circuits.qpy",
+  "circuits": [
+    {
+      "qpy_index": 0,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "higher_cz_fidelity",
+      "iteration": 0,
+      "physical_key_qubit_indices": [
+        7,
+        8,
+        9,
+        12
+      ],
+      "circuit_name": "circuit-13559",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 12,
+          "iqm_qubit_name": "QB13"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 17,
+          "iqm_qubit_name": "QB18"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 1,
+        "r:QB9": 1,
+        "r:QB10": 1,
+        "r:QB13": 1
+      }
+    },
+    {
+      "qpy_index": 1,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "higher_cz_fidelity",
+      "iteration": 1,
+      "physical_key_qubit_indices": [
+        9,
+        7,
+        13,
+        8
+      ],
+      "circuit_name": "circuit-13561",
+      "circuit_width": 20,
+      "depth": 168,
+      "operation_counts": {
+        "r": 171,
+        "cz": 109,
+        "rz": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 12,
+          "iqm_qubit_name": "QB13"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 17,
+          "iqm_qubit_name": "QB18"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 12,
+        "r:QB9": 28,
+        "r:QB10": 18,
+        "cz:QB10__QB9": 15,
+        "r:QB13": 16,
+        "r:QB14": 55,
+        "cz:QB14__QB13": 24,
+        "cz:QB8__QB13": 2,
+        "r:QB15": 27,
+        "cz:QB10__QB15": 5,
+        "r:QB18": 8,
+        "cz:QB14__QB18": 10,
+        "cz:QB14__QB9": 6,
+        "cz:QB14__QB15": 25,
+        "r:QB19": 7,
+        "cz:QB19__QB18": 5,
+        "cz:QB19__QB15": 4,
+        "cz:QB8__QB9": 13
+      }
+    },
+    {
+      "qpy_index": 2,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "higher_cz_fidelity",
+      "iteration": 2,
+      "physical_key_qubit_indices": [
+        13,
+        9,
+        7,
+        8
+      ],
+      "circuit_name": "circuit-13563",
+      "circuit_width": 20,
+      "depth": 329,
+      "operation_counts": {
+        "r": 325,
+        "cz": 212,
+        "rz": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 17,
+          "iqm_qubit_name": "QB18"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 12,
+          "iqm_qubit_name": "QB13"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 16,
+        "r:QB9": 45,
+        "r:QB10": 21,
+        "r:QB13": 17,
+        "r:QB14": 99,
+        "cz:QB14__QB13": 18,
+        "cz:QB8__QB13": 6,
+        "r:QB15": 67,
+        "cz:QB10__QB15": 10,
+        "cz:QB10__QB9": 18,
+        "r:QB18": 33,
+        "r:QB19": 27,
+        "cz:QB19__QB18": 19,
+        "cz:QB14__QB18": 33,
+        "cz:QB19__QB15": 21,
+        "cz:QB14__QB15": 56,
+        "cz:QB14__QB9": 14,
+        "cz:QB8__QB9": 17
+      }
+    },
+    {
+      "qpy_index": 3,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "lower_cz_fidelity",
+      "iteration": 0,
+      "physical_key_qubit_indices": [
+        9,
+        10,
+        11,
+        14
+      ],
+      "circuit_name": "circuit-13559",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 16,
+          "iqm_qubit_name": "QB17"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 19,
+          "iqm_qubit_name": "QB20"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 1,
+        "r:QB11": 1,
+        "r:QB12": 1,
+        "r:QB15": 1
+      }
+    },
+    {
+      "qpy_index": 4,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "lower_cz_fidelity",
+      "iteration": 1,
+      "physical_key_qubit_indices": [
+        9,
+        11,
+        15,
+        10
+      ],
+      "circuit_name": "circuit-13561",
+      "circuit_width": 20,
+      "depth": 155,
+      "operation_counts": {
+        "r": 160,
+        "cz": 103,
+        "rz": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 19,
+          "iqm_qubit_name": "QB20"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 16,
+          "iqm_qubit_name": "QB17"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 7,
+        "r:QB11": 25,
+        "r:QB12": 7,
+        "cz:QB12__QB11": 9,
+        "cz:QB10__QB11": 10,
+        "r:QB15": 17,
+        "r:QB16": 47,
+        "cz:QB16__QB11": 9,
+        "r:QB17": 29,
+        "cz:QB12__QB17": 2,
+        "cz:QB16__QB17": 34,
+        "r:QB19": 15,
+        "cz:QB19__QB15": 7,
+        "cz:QB10__QB15": 2,
+        "cz:QB16__QB15": 12,
+        "r:QB20": 13,
+        "cz:QB19__QB20": 11,
+        "cz:QB16__QB20": 7
+      }
+    },
+    {
+      "qpy_index": 5,
+      "purpose": "grover_data",
+      "plaintext": "0x6",
+      "ciphertext": "0x7",
+      "matching_keys": [
+        "0xB"
+      ],
+      "layout_mode": "lower_cz_fidelity",
+      "iteration": 2,
+      "physical_key_qubit_indices": [
+        11,
+        15,
+        9,
+        10
+      ],
+      "circuit_name": "circuit-13563",
+      "circuit_width": 20,
+      "depth": 349,
+      "operation_counts": {
+        "r": 335,
+        "cz": 218,
+        "rz": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        },
+        {
+          "logical_qubit": "work0",
+          "qiskit_physical_index": 16,
+          "iqm_qubit_name": "QB17"
+        },
+        {
+          "logical_qubit": "work1",
+          "qiskit_physical_index": 19,
+          "iqm_qubit_name": "QB20"
+        },
+        {
+          "logical_qubit": "work2",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        },
+        {
+          "logical_qubit": "work3",
+          "qiskit_physical_index": 18,
+          "iqm_qubit_name": "QB19"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 14,
+        "r:QB11": 55,
+        "r:QB12": 17,
+        "cz:QB12__QB11": 22,
+        "cz:QB10__QB11": 20,
+        "r:QB15": 50,
+        "r:QB16": 98,
+        "cz:QB16__QB11": 20,
+        "r:QB17": 34,
+        "cz:QB12__QB17": 3,
+        "cz:QB16__QB17": 40,
+        "r:QB19": 30,
+        "cz:QB19__QB15": 28,
+        "cz:QB10__QB15": 4,
+        "cz:QB16__QB15": 30,
+        "r:QB20": 37,
+        "cz:QB19__QB20": 11,
+        "cz:QB16__QB20": 40
+      }
+    },
+    {
+      "qpy_index": 6,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        7,
+        8,
+        9,
+        12
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13679",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 12,
+          "iqm_qubit_name": "QB13"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 7,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        7,
+        8,
+        9,
+        12
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13680",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 12,
+          "iqm_qubit_name": "QB13"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 1,
+        "r:QB9": 1,
+        "r:QB10": 1,
+        "r:QB13": 1
+      }
+    },
+    {
+      "qpy_index": 8,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        7,
+        13,
+        8
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13683",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 9,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        7,
+        13,
+        8
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13684",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 1,
+        "r:QB9": 1,
+        "r:QB10": 1,
+        "r:QB14": 1
+      }
+    },
+    {
+      "qpy_index": 10,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        13,
+        9,
+        7,
+        8
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13687",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 11,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        13,
+        9,
+        7,
+        8
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13688",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 13,
+          "iqm_qubit_name": "QB14"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 7,
+          "iqm_qubit_name": "QB8"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 8,
+          "iqm_qubit_name": "QB9"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB8": 1,
+        "r:QB9": 1,
+        "r:QB10": 1,
+        "r:QB14": 1
+      }
+    },
+    {
+      "qpy_index": 12,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        10,
+        11,
+        14
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13691",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 13,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        10,
+        11,
+        14
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13692",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 14,
+          "iqm_qubit_name": "QB15"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 1,
+        "r:QB11": 1,
+        "r:QB12": 1,
+        "r:QB15": 1
+      }
+    },
+    {
+      "qpy_index": 14,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        11,
+        15,
+        10
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13695",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 15,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        9,
+        11,
+        15,
+        10
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13696",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 1,
+        "r:QB11": 1,
+        "r:QB12": 1,
+        "r:QB16": 1
+      }
+    },
+    {
+      "qpy_index": 16,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        11,
+        15,
+        9,
+        10
+      ],
+      "prepared_key_state": "0000",
+      "circuit_name": "circuit-13699",
+      "circuit_width": 20,
+      "depth": 1,
+      "operation_counts": {
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        }
+      ],
+      "native_gate_locus_counts": {}
+    },
+    {
+      "qpy_index": 17,
+      "purpose": "readout_calibration",
+      "physical_key_qubit_indices": [
+        11,
+        15,
+        9,
+        10
+      ],
+      "prepared_key_state": "1111",
+      "circuit_name": "circuit-13700",
+      "circuit_width": 20,
+      "depth": 2,
+      "operation_counts": {
+        "r": 4,
+        "measure": 4
+      },
+      "logical_to_physical": [
+        {
+          "logical_qubit": "key0",
+          "qiskit_physical_index": 11,
+          "iqm_qubit_name": "QB12"
+        },
+        {
+          "logical_qubit": "key1",
+          "qiskit_physical_index": 15,
+          "iqm_qubit_name": "QB16"
+        },
+        {
+          "logical_qubit": "key2",
+          "qiskit_physical_index": 9,
+          "iqm_qubit_name": "QB10"
+        },
+        {
+          "logical_qubit": "key3",
+          "qiskit_physical_index": 10,
+          "iqm_qubit_name": "QB11"
+        }
+      ],
+      "native_gate_locus_counts": {
+        "r:QB10": 1,
+        "r:QB11": 1,
+        "r:QB12": 1,
+        "r:QB16": 1
+      }
+    }
+  ]
+}

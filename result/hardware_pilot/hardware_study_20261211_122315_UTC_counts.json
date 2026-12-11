@@ -1,0 +1,103 @@
+{
+  "job_id": "01a26504-8f8a-76e4-973a-1a979b56c5d9",
+  "backend": "garnet",
+  "calibration_set_id": "aa916f1c-e6c1-472c-808f-3d024aef5af5",
+  "implementation": "parallel_scratch",
+  "optimization_level": 2,
+  "transpiler_seed": 3,
+  "dynamical_decoupling": true,
+  "use_metrics": true,
+  "shots_per_circuit": 1024,
+  "plaintext": 6,
+  "ciphertext": 7,
+  "matching_keys": [
+    11
+  ],
+  "experiment_counts": [
+    {
+      "layout": "parallel_scratch",
+      "iteration": 0,
+      "implementation": "parallel_scratch",
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "circuit_depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0,
+      "counts": {
+        "0110": 74,
+        "0000": 75,
+        "0111": 64,
+        "1101": 57,
+        "0010": 66,
+        "1111": 72,
+        "1110": 69,
+        "1010": 61,
+        "1000": 67,
+        "1100": 64,
+        "1011": 54,
+        "0001": 57,
+        "0011": 55,
+        "0100": 56,
+        "1001": 72,
+        "0101": 61
+      }
+    },
+    {
+      "layout": "parallel_scratch",
+      "iteration": 2,
+      "implementation": "parallel_scratch",
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "circuit_depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46,
+      "counts": {
+        "1111": 47,
+        "1011": 603,
+        "0111": 31,
+        "1000": 27,
+        "0010": 29,
+        "0001": 19,
+        "0011": 45,
+        "1010": 42,
+        "1001": 43,
+        "0110": 30,
+        "0101": 26,
+        "1110": 17,
+        "0100": 23,
+        "1101": 21,
+        "0000": 10,
+        "1100": 11
+      }
+    }
+  ],
+  "readout_calibration_counts": {
+    "7,3,14,12": {
+      "zero": {
+        "0000": 971,
+        "1010": 1,
+        "1000": 22,
+        "0010": 12,
+        "0100": 12,
+        "0001": 6
+      },
+      "one": {
+        "1111": 980,
+        "1101": 6,
+        "0111": 15,
+        "1011": 14,
+        "1001": 1,
+        "1110": 7,
+        "0101": 1
+      }
+    }
+  }
+}

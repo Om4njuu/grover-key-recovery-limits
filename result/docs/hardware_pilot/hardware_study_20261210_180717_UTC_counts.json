@@ -1,0 +1,100 @@
+{
+  "job_id": "01a26123-53d3-70c3-b6eb-c958b1222469",
+  "backend": "garnet",
+  "calibration_set_id": "79224382-085d-4234-b1ec-989818e07c19",
+  "implementation": "parallel_scratch",
+  "optimization_level": 2,
+  "transpiler_seed": 3,
+  "dynamical_decoupling": true,
+  "use_metrics": true,
+  "shots_per_circuit": 1024,
+  "plaintext": 6,
+  "ciphertext": 7,
+  "matching_keys": [
+    11
+  ],
+  "experiment_counts": [
+    {
+      "layout": "parallel_scratch",
+      "iteration": 0,
+      "implementation": "parallel_scratch",
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "circuit_depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0,
+      "counts": {
+        "0010": 61,
+        "0110": 73,
+        "1110": 65,
+        "1100": 56,
+        "1000": 69,
+        "0111": 69,
+        "0101": 61,
+        "1111": 64,
+        "0100": 68,
+        "0000": 62,
+        "1001": 71,
+        "1011": 59,
+        "1010": 60,
+        "0011": 80,
+        "1101": 46,
+        "0001": 60
+      }
+    },
+    {
+      "layout": "parallel_scratch",
+      "iteration": 2,
+      "implementation": "parallel_scratch",
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "circuit_depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46,
+      "counts": {
+        "1100": 22,
+        "0000": 29,
+        "1011": 592,
+        "0111": 29,
+        "0101": 30,
+        "1000": 33,
+        "1010": 39,
+        "1001": 51,
+        "0010": 25,
+        "0100": 19,
+        "1111": 31,
+        "1101": 25,
+        "0001": 20,
+        "1110": 16,
+        "0011": 37,
+        "0110": 26
+      }
+    }
+  ],
+  "readout_calibration_counts": {
+    "7,3,14,12": {
+      "zero": {
+        "0000": 988,
+        "1000": 17,
+        "0001": 7,
+        "0100": 7,
+        "0010": 5
+      },
+      "one": {
+        "1111": 978,
+        "1101": 7,
+        "1011": 16,
+        "1110": 10,
+        "0111": 13
+      }
+    }
+  }
+}

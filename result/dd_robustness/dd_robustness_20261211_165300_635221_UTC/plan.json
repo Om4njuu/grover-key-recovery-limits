@@ -1,0 +1,232 @@
+{
+  "backend": "garnet",
+  "layout": [
+    7,
+    3,
+    14,
+    12,
+    8,
+    13
+  ],
+  "plaintext": 6,
+  "implementation": "parallel_scratch",
+  "shots_per_circuit": 1024,
+  "optimization_level": 2,
+  "transpiler_seed": 3,
+  "requested_calibration_set_id": "aa916f1c-e6c1-472c-808f-3d024aef5af5",
+  "use_metrics": true,
+  "heralding_mode": "none",
+  "compiled_circuit_sha256": "cc94618ccef1da1a1ecfd4d7a86129da546450f7fa3c4382f533997afc460a35",
+  "jobs": [
+    {
+      "block": 1,
+      "position": 1,
+      "dd": false
+    },
+    {
+      "block": 1,
+      "position": 2,
+      "dd": true
+    },
+    {
+      "block": 1,
+      "position": 3,
+      "dd": true
+    },
+    {
+      "block": 1,
+      "position": 4,
+      "dd": false
+    },
+    {
+      "block": 2,
+      "position": 1,
+      "dd": false
+    },
+    {
+      "block": 2,
+      "position": 2,
+      "dd": true
+    },
+    {
+      "block": 2,
+      "position": 3,
+      "dd": true
+    },
+    {
+      "block": 2,
+      "position": 4,
+      "dd": false
+    },
+    {
+      "block": 3,
+      "position": 1,
+      "dd": false
+    },
+    {
+      "block": 3,
+      "position": 2,
+      "dd": true
+    },
+    {
+      "block": 3,
+      "position": 3,
+      "dd": true
+    },
+    {
+      "block": 3,
+      "position": 4,
+      "dd": false
+    },
+    {
+      "block": 4,
+      "position": 1,
+      "dd": false
+    },
+    {
+      "block": 4,
+      "position": 2,
+      "dd": true
+    },
+    {
+      "block": 4,
+      "position": 3,
+      "dd": true
+    },
+    {
+      "block": 4,
+      "position": 4,
+      "dd": false
+    }
+  ],
+  "circuits": [
+    {
+      "kind": "grover",
+      "key": 1,
+      "rounds": 0,
+      "ciphertext": 1,
+      "index": 0,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 1,
+      "rounds": 2,
+      "ciphertext": 1,
+      "index": 1,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "grover",
+      "key": 2,
+      "rounds": 0,
+      "ciphertext": 12,
+      "index": 2,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 2,
+      "rounds": 2,
+      "ciphertext": 12,
+      "index": 3,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "grover",
+      "key": 11,
+      "rounds": 0,
+      "ciphertext": 7,
+      "index": 4,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 11,
+      "rounds": 2,
+      "ciphertext": 7,
+      "index": 5,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "calibration",
+      "prepared": "0000",
+      "index": 6,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 1,
+      "r_gates": 0,
+      "cz_gates": 0
+    },
+    {
+      "kind": "calibration",
+      "prepared": "1111",
+      "index": 7,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    }
+  ],
+  "limits": {
+    "max_circuits": null,
+    "max_shots": null
+  }
+}

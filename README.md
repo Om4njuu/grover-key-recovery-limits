@@ -75,11 +75,89 @@ The one-qubit noise probability was 0.001 for the nonzero rows and zero for the 
 
 ## Error mitigation
 
-The hardware pilot reports raw recovery and a readout-corrected estimate. The default calibrates `0000` and `1111` on the measured qubits and models readout errors independently by bit. The optional 16-state calibration estimates joint readout errors. In the run that measured both models, the two-round corrected estimates differed by less than 0.5 pp for either circuit, and both intervals for the parity-order gain included zero. Bootstrap intervals resample the circuit and calibration shots, sharing each calibration draw across circuits on the same layout. Readout correction addresses final measurement errors. The hardware ZNE pilot showed a modest improvement in one of four tested conditions. [Readout implementation](src/readout_mitigation.py) · [ZNE runner](src/grover_hardware_zne.py)
+Raw recovery is the fraction of all shots that report a correct key. Dynamical decoupling (DD) acts during execution and can change that fraction. Readout mitigation instead uses measurement calibration and the same shot counts to estimate recovery before readout errors. It cannot change a single observed outcome. The target key is used only to score outcomes. Discarding shots that fail this check would be postselection.
+
+The default readout model uses the `0000` and `1111` calibration states and assumes independent bit errors. The optional 16-state calibration estimates joint readout errors. Both estimate a matrix of measured outcomes given prepared states. Correction uses least squares, clips negative estimates, and renormalizes. Bootstrap intervals resample the circuit and calibration shots. The intervals account for finite sample sizes, while the independent model can still miss correlated errors. The hardware ZNE pilot showed a modest shift toward ideal recovery in one of four tested conditions. [Readout implementation](src/readout_mitigation.py) · [ZNE runner](src/grover_hardware_zne.py)
+
+### Dynamical decoupling and readout correction on six qubits
+
+On 2026-12-11, two DD OFF/ON job pairs ran the `parallel_scratch` circuit for key `0xB` (plaintext `0x6`, ciphertext `0x7`) on IQM Garnet. The four jobs used the same recorded calibration-set ID, fixed physical layout, compiler settings, and two-round circuit cost (46 CZ gates, depth 52), with 1,024 shots per circuit. Each job collected its own readout calibration counts. The pilot enables DD through IQM's circuit compilation options. IQM applies its DD strategy to eligible idle windows. The saved files capture the requested DD mode and pre-pulse-compiler circuit metrics. They lack the executed pulse schedules. [IQM DD documentation](https://docs.iqm.tech/iqm-pulla/Example%20-%20Dynamical%20Decoupling.html)
+
+| Two-round pair | Raw OFF | Raw ON | Raw ON minus OFF (95% shot-noise interval) | Readout-corrected OFF | Readout-corrected ON |
+|---|---:|---:|---:|---:|---:|
+| First | 557/1,024 (54.39%) | 603/1,024 (58.89%) | +4.49 pp (+0.20 to +8.76 pp) | 57.08% | 61.21% |
+| Repeat | 516/1,024 (50.39%) | 570/1,024 (55.66%) | +5.27 pp (+0.95 to +9.57 pp) | 52.85% | 57.92% |
+
+DD-on raw recovery was higher in both pairs, providing preliminary evidence for this key, circuit, and layout. The four unique job IDs confirm separate submissions with no job reused. The exports contain no hardware start and end timestamps. Their filename timestamps record when the pilot saved the results, so execution order and interleaving are unverified.
+
+The Newcombe intervals assume independent binomial shots within each comparison and quantify shot noise only. Between the first pair and the repeat, raw recovery fell by 4.00 pp with DD off and 3.22 pp with DD on. These changes include shot noise and any between-job effects. With two pairs for one key, there is too little information to estimate a stable between-job variance. Pooling shots would require assuming stable recovery probabilities across jobs for each setting. We report the pairs individually.
+
+Zero-round controls check the readout of a uniform key superposition against the 6.25% ideal guessing rate. The first pair recorded 63 and 54 hits with DD off and on, respectively, and the repeat recorded 58 and 70, out of 1,024 shots each. Both control difference intervals span zero. The controls are shallower than the two-round circuits and cannot rule out drift in the deeper runs. Readout correction shifted the first pair's estimates by +2.69 pp (OFF) and +2.33 pp (ON), calculated before rounding.
+
+The December 10 DD-on run recorded 592 correct shots out of 1,024 on the same measured qubits under a different calibration set. The archived all-key sweeps use DD enabled, so they cannot supply additional DD OFF/ON pairs. Use the same-job readout calibration counts for each corrected estimate.
+
+#### What we can tell the professor
+
+With DD enabled, the device returned the right key more often in both two-round comparisons. DD acts while the circuit runs. Readout mitigation uses the same measured answers to adjust our estimate of recovery and cannot change any individual answer. We tested one key in two job pairs, so hardware drift could still explain part of the observed difference. The next experiment should randomize DD order within short time blocks, repeat across keys and calibration periods, and record actual execution timestamps.
+
+### Reproduce the DD analysis offline
+
+With the project environment active, point each `--pair` at saved hardware-pilot counts JSON files in OFF, ON order. The paths below use the local archive. Adjust them if your exports are stored elsewhere. The analysis verifies recorded settings and reconstructs both recovery metrics from the JSON counts. The CSV output keeps individual job pairs, keys, round counts, and layouts available for comparison.
+
+```powershell
+$runs = 'result/hardware_pilot'
+python -m src.analyze_dd `
+  --pair "$runs/hardware_study_20261211_122314_UTC_counts.json" "$runs/hardware_study_20261211_122315_UTC_counts.json" `
+  --pair "$runs/hardware_study_20261211_130602_UTC_counts.json" "$runs/hardware_study_20261211_130539_UTC_counts.json" `
+  --verify-csv --output-dir result/dd_analysis_review
+python -m unittest discover -s tests -v
+```
+
+The optional `--verify-csv` flag checks reconstructed rates and recorded settings against each input's sibling CSV. The output directory contains `dd_comparison.csv`, `raw_recovery.png`, `dd_difference.png`, `readout_adjustment.png`, and a report-ready `summary.md`. The command uses the original saved runs under the specified path.
+
+### Garnet DD robustness study
+
+On 2026-12-11, all 16 jobs completed on Garnet under the same recorded calibration-set ID. The server execution timestamps confirmed **OFF → ON → ON → OFF** in all four blocks. Each two-round contrast compares the mean raw recovery of two DD-on jobs with the mean of two DD-off jobs. The table gives equal weight to each block.
+
+| Target key | Raw DD OFF | Raw DD ON | Mean difference | Block difference range | Positive blocks |
+|---|---:|---:|---:|---:|---:|
+| `0x1` | 51.42% | 55.02% | +3.60 pp | −0.54 to +8.35 pp | 3/4 |
+| `0x2` | 51.00% | 54.14% | +3.14 pp | −0.44 to +7.57 pp | 3/4 |
+| `0xB` | 48.78% | 54.75% | +5.97 pp | +2.34 to +10.11 pp | 4/4 |
+
+The positive difference repeated most consistently for `0xB`. The three keys shared hardware jobs, so the 12 key-by-block contrasts are correlated. Six of the 12 two-round shot-noise intervals were entirely above zero, before any multiple-comparison adjustment. The intervals cover shot noise conditional on the jobs. They exclude hardware drift. Zero-round recovery stayed near the 6.25% guessing baseline, and 11 of its 12 difference intervals included zero. Readout calibration raised the two-round estimates by 1.28 to 3.69 pp across individual runs using the same measurements. [Completed report and figures](result/dd_robustness_report/summary.md)
+
+Four sequential blocks each use **OFF → ON → ON → OFF**. Each job runs the six-qubit `parallel_scratch` circuit for keys `0x1`, `0x2`, and `0xB` at zero and two rounds, then prepares `0000` and `1111` for readout calibration on the measured qubits. The fixed layout is `[7, 3, 14, 12, 8, 13]` in key-then-scratch order, with transpiler optimization level 2 and seed 3. The balanced schedule puts both DD settings at the same mean position within each block. This helps with approximately linear drift when job timings are evenly spaced. It leaves DD tied to outer versus inner positions, so nonlinear drift or uneven queue delays can still matter. Jobs are submitted one at a time after the preceding job finishes.
+
+The plan needs **16 jobs**, **8 circuits per job**, and **1,024 shots per circuit** (98,304 data shots and 32,768 calibration shots, **131,072 total**). Fake Garnet compiles all two-round circuits to depth 52 with 46 CZ gates each, for 2,208 CZ instructions across the 16 job circuit lists before shot repetition or pulse compilation. These are circuit resource counts. Runtime and billing require provider data. Check the current Garnet limits and pricing in Resonance before submitting. If the circuit cap is between six and seven, one shared uniform zero-round histogram per job could be scored for all three keys. That would need a separate design revision that accounts for shared control counts. The runner reports known SDK limits and does not silently change the plan. [IQM on OLCF](https://docs.olcf.ornl.gov/quantum/quantum_systems/iqm.html)
+
+From the activated project environment, preview the plan and generate empty report figures offline:
+
+```powershell
+python -m src.grover_dd_robustness --dry-run
+python -m src.analyze_dd_robustness --template --output-dir result/dd_robustness_template
+python -m unittest discover -s tests -v
+```
+
+An optional authenticated `--live-preview` pins the current calibration and validates the circuit definitions without submitting. After approving the paid plan, run:
+
+```powershell
+python -m src.grover_dd_robustness --submit --output-dir result/dd_robustness
+```
+
+The runner creates a new timestamped study directory. Its plan records the full layout, expected settings, and a digest of the submitted circuit definitions before DD. Each submitted job gets an immediate receipt with its job ID and local submission timestamps. Completed jobs have separate JSON and CSV records for circuit counts, including both readout calibrations, and any IQM execution timestamps and calibration IDs returned in the results. A job that fails interrupts the study, and completed artifacts remain available. Running `--submit` again starts a separate study.
+
+Reproduce the completed study report from its saved run directory. Use a fresh output directory for each report.
+
+```powershell
+python -m src.analyze_dd_robustness --run-dir result/dd_robustness/dd_robustness_20261211_165300_635221_UTC --output-dir result/dd_robustness_report_recomputed
+```
+
+The report compares the two DD-on jobs with the two DD-off jobs within each block and key. It reports approximate 95% Wilson-based shot-noise intervals for the contrasts, same-setting job gaps, and descriptive variation across blocks. Keys share hardware jobs and are not independent replications. The report lists incomplete blocks and blocks with unmatched or missing execution calibration metadata separately. The per-job table retains those measurements and shows execution ranks within each block when all four start times are available. Zero-round raw recovery is shown against the 6.25% ideal guessing baseline. Readout-adjusted estimates and shifts are reported separately from the raw endpoint.
 
 ## Run the experiments
 
-The saved CSVs, raw JSON counts, and plots are archived locally under `result/docs/`, which Git ignores.
+The saved CSVs, raw JSON counts, and plots are saved under `result/docs/` and `result/hardware_pilot/`. Superseded outputs are under the Git-ignored `result/archive/` folder.
 
 From the repository root with the project environment active:
 

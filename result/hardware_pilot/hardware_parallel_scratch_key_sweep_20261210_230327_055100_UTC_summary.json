@@ -1,0 +1,9 @@
+{
+  "keys_tested": 16,
+  "keys_improved": 15,
+  "mean_paired_gain_pp": 5.06591796875,
+  "implementations": {
+    "baseline": "t_layout_specialized",
+    "parallel_scratch": "parallel_scratch"
+  }
+}
