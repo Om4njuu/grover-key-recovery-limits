@@ -24,6 +24,21 @@ class DesignTests(unittest.TestCase):
             self.assertEqual(sum(j["position"] for j in jobs if j["dd"]),
                              sum(j["position"] for j in jobs if not j["dd"]))
 
+    def test_counterbalanced_order_reverses_even_blocks_and_preserves_position_balance(self):
+        plan = job_plan(counterbalanced=True)
+        for block in range(1, 5):
+            jobs = [job for job in plan if job["block"] == block]
+            expected = DD_ORDER if block % 2 else tuple(not value for value in DD_ORDER)
+            self.assertEqual(tuple(job["dd"] for job in jobs), expected)
+            self.assertEqual(sum(j["position"] for j in jobs if j["dd"]),
+                             sum(j["position"] for j in jobs if not j["dd"]))
+            rows = [dict(dd=j["dd"], hits=600 if j["dd"] else 500, shots=1024)
+                    for j in jobs]
+            effect, lower, upper = block_contrast(rows)
+            self.assertAlmostEqual(effect, 100 * 100 / 1024)
+            self.assertLess(lower, effect)
+            self.assertGreater(upper, effect)
+
     def test_known_limits_are_checked_before_submitting(self):
         for circuits, shots in ((7, None), (8, 1023)):
             with self.subTest(circuits=circuits, shots=shots), self.assertRaises(ValueError):
