@@ -1,0 +1,31 @@
+name: Offline DD checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-dd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: .github/workflows/offline-dd.yml
+      - name: Install offline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install qiskit qiskit-aer qiskit-iqm iqm-client numpy scipy matplotlib
+      - name: Run DD unit tests
+        run: python -m unittest tests.test_dd_robustness -v
+      - name: Compile counterbalanced dry-run (no hardware submission)
+        run: python -m src.grover_dd_robustness --dry-run --counterbalanced
