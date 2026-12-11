@@ -1,0 +1,341 @@
+{
+  "block": 1,
+  "position": 3,
+  "dd": true,
+  "job_id": "01a26646-e7b4-71e8-b2fd-57412e5e9b9e",
+  "submission_requested_utc": "2026-12-11T18:04:12.585580+00:00",
+  "submission_acknowledged_utc": "2026-12-11T18:04:12.744074+00:00",
+  "requested_calibration_set_id": "aa916f1c-e6c1-472c-808f-3d024aef5af5",
+  "compiled_circuit_sha256": "cc94618ccef1da1a1ecfd4d7a86129da546450f7fa3c4382f533997afc460a35",
+  "circuits": [
+    {
+      "kind": "grover",
+      "key": 1,
+      "rounds": 0,
+      "ciphertext": 1,
+      "index": 0,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 1,
+      "rounds": 2,
+      "ciphertext": 1,
+      "index": 1,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "grover",
+      "key": 2,
+      "rounds": 0,
+      "ciphertext": 12,
+      "index": 2,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 2,
+      "rounds": 2,
+      "ciphertext": 12,
+      "index": 3,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "grover",
+      "key": 11,
+      "rounds": 0,
+      "ciphertext": 7,
+      "index": 4,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    },
+    {
+      "kind": "grover",
+      "key": 11,
+      "rounds": 2,
+      "ciphertext": 7,
+      "index": 5,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46
+    },
+    {
+      "kind": "calibration",
+      "prepared": "0000",
+      "index": 6,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 1,
+      "r_gates": 0,
+      "cz_gates": 0
+    },
+    {
+      "kind": "calibration",
+      "prepared": "1111",
+      "index": 7,
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "depth": 2,
+      "r_gates": 4,
+      "cz_gates": 0
+    }
+  ],
+  "result_received_utc": "2026-12-11T18:04:16.037977+00:00",
+  "timeline": {
+    "created": "2026-12-11T18:04:12.596823Z",
+    "received": "2026-12-11T18:04:12.702858Z",
+    "validation_started": "2026-12-11T18:04:12.733895Z",
+    "validation_ended": "2026-12-11T18:04:12.741194Z",
+    "compilation_started": "2026-12-11T18:04:12.760864Z",
+    "compilation_ended": "2026-12-11T18:04:12.852075Z",
+    "execution_started": "2026-12-11T18:04:12.938944Z",
+    "execution_ended": "2026-12-11T18:04:15.548491Z",
+    "post_processing_started": "2026-12-11T18:04:15.550522Z",
+    "post_processing_ended": "2026-12-11T18:04:15.572520Z",
+    "ready": "2026-12-11T18:04:15.576955Z",
+    "completed": "2026-12-11T18:04:15.854103Z"
+  },
+  "provider_timeline": [
+    {
+      "source": "iqm-server",
+      "status": "created",
+      "timestamp": "2026-12-11T18:04:12.596823Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "received",
+      "timestamp": "2026-12-11T18:04:12.702858Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "validation_started",
+      "timestamp": "2026-12-11T18:04:12.733895Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "validation_ended",
+      "timestamp": "2026-12-11T18:04:12.741194Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "compilation_started",
+      "timestamp": "2026-12-11T18:04:12.760864Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "compilation_ended",
+      "timestamp": "2026-12-11T18:04:12.852075Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "execution_started",
+      "timestamp": "2026-12-11T18:04:12.938944Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "execution_ended",
+      "timestamp": "2026-12-11T18:04:15.548491Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "post_processing_started",
+      "timestamp": "2026-12-11T18:04:15.550522Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "post_processing_ended",
+      "timestamp": "2026-12-11T18:04:15.572520Z"
+    },
+    {
+      "source": "iqm-station-control",
+      "status": "ready",
+      "timestamp": "2026-12-11T18:04:15.576955Z"
+    },
+    {
+      "source": "iqm-server",
+      "status": "completed",
+      "timestamp": "2026-12-11T18:04:15.854103Z"
+    }
+  ],
+  "execution_calibration_set_ids": [
+    "aa916f1c-e6c1-472c-808f-3d024aef5af5"
+  ],
+  "counts": [
+    {
+      "0000": 73,
+      "1000": 69,
+      "0100": 75,
+      "1100": 55,
+      "0010": 57,
+      "1010": 56,
+      "0110": 62,
+      "1110": 60,
+      "0001": 71,
+      "1001": 63,
+      "0101": 59,
+      "1101": 53,
+      "0011": 78,
+      "1011": 64,
+      "0111": 77,
+      "1111": 52
+    },
+    {
+      "0000": 38,
+      "1000": 21,
+      "0100": 25,
+      "1100": 18,
+      "0010": 39,
+      "1010": 15,
+      "0110": 19,
+      "1110": 21,
+      "0001": 594,
+      "1001": 51,
+      "0101": 36,
+      "1101": 36,
+      "0011": 39,
+      "1011": 23,
+      "0111": 30,
+      "1111": 19
+    },
+    {
+      "0000": 71,
+      "1000": 59,
+      "0100": 61,
+      "1100": 62,
+      "0010": 54,
+      "1010": 70,
+      "0110": 56,
+      "1110": 75,
+      "0001": 76,
+      "1001": 74,
+      "0101": 61,
+      "1101": 47,
+      "0011": 62,
+      "1011": 62,
+      "0111": 79,
+      "1111": 55
+    },
+    {
+      "0000": 45,
+      "1000": 20,
+      "0100": 28,
+      "1100": 21,
+      "0010": 609,
+      "1010": 33,
+      "0110": 32,
+      "1110": 35,
+      "0001": 37,
+      "1001": 21,
+      "0101": 19,
+      "1101": 24,
+      "0011": 35,
+      "1011": 19,
+      "0111": 24,
+      "1111": 22
+    },
+    {
+      "0000": 63,
+      "1000": 72,
+      "0100": 76,
+      "1100": 56,
+      "0010": 70,
+      "1010": 64,
+      "0110": 77,
+      "1110": 56,
+      "0001": 62,
+      "1001": 62,
+      "0101": 63,
+      "1101": 51,
+      "0011": 51,
+      "1011": 58,
+      "0111": 76,
+      "1111": 67
+    },
+    {
+      "0000": 18,
+      "1000": 31,
+      "0100": 18,
+      "1100": 14,
+      "0010": 11,
+      "1010": 44,
+      "0110": 19,
+      "1110": 15,
+      "0001": 26,
+      "1001": 45,
+      "0101": 27,
+      "1101": 19,
+      "0011": 39,
+      "1011": 634,
+      "0111": 28,
+      "1111": 36
+    },
+    {
+      "0000": 977,
+      "1000": 22,
+      "0100": 7,
+      "0010": 11,
+      "0001": 6,
+      "0101": 1
+    },
+    {
+      "1110": 11,
+      "1101": 18,
+      "1011": 10,
+      "0111": 9,
+      "1111": 976
+    }
+  ]
+}
