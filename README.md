@@ -199,3 +199,7 @@ python -m src.grover_parallel_scratch_simulation
 ```
 
 The script runs locally and writes the rerun CSV to `result/hardware_pilot/`.
+
+## References
+
+See [References](Docs/REFERENCES.md) for the papers, course materials, hardware documentation, and statistical methods behind this project.
