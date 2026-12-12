@@ -5,6 +5,7 @@
 - Grover, L. K. (1996). [A fast quantum mechanical algorithm for database search](https://arxiv.org/abs/quant-ph/9605043). The original quantum search algorithm.
 - Boyer, M., Brassard, G., Høyer, P., and Tapp, A. (1998). [Tight bounds on quantum searching](https://arxiv.org/abs/quant-ph/9605034). Success probability as a function of the number of Grover rounds.
 - Near-term Quantum Computing course materials. [Project outlines](NTQC-project-outlines.pdf), [lecture notes](ntqc-lecture-notes.PDF), and [Grover search material](Grover%20Search.pdf).
+- Stefano Polla. [Near-term Quantum Computing tutorials](https://stefanopolla.com/ntqc/#tutorials).
 - Project-specific definitions and implementation. [Four-bit toy cipher specification](toy-cipher-spec.md), [reversible oracle and circuit variants](../src/quantum_oracle.py), and [Grover circuit builder](../src/grover_circuit.py).
 
 ## Hardware, compilation, and simulation
