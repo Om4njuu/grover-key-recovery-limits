@@ -23,10 +23,13 @@ SEEDS = range(1, 21)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--shots", type=int, default=SHOTS, help="shots per circuit and seed")
     parser.add_argument("--output", type=Path, default=Path(
         "result/hardware_pilot/parallel_scratch_matched_fake_garnet_rerun.csv"
     ))
     args = parser.parse_args()
+    if args.shots < 1:
+        parser.error("--shots must be positive")
     backend = IQMFakeGarnet()
     layout = [backend.qubit_name_to_index(name) for name in PARALLEL_SCRATCH_QUBIT_NAMES]
     ciphertexts = {key: encrypt(key, PLAINTEXT) for key in range(1 << NUM_BITS)}
@@ -47,12 +50,12 @@ def main():
     }
     rows = []
     for seed in SEEDS:
-        result = run_seeded(backend, compiled, SHOTS, seed)
+        result = run_seeded(backend, compiled, args.shots, seed)
         for key, ciphertext in ciphertexts.items():
             rows.append({
                 "key": f"0x{key:X}", "plaintext": f"0x{PLAINTEXT:X}",
                 "ciphertext": f"0x{ciphertext:X}", "rounds": ROUNDS, "seed": seed,
-                "shots": SHOTS, "raw_success": target_rate(result.get_counts(key), key),
+                "shots": args.shots, "raw_success": target_rate(result.get_counts(key), key),
                 "ideal_success": ideals[key], "cz_gates": 46, "depth": 52,
                 "layout": ";".join(map(str, layout)), "optimization_level": OPTIMIZATION_LEVEL,
                 "transpiler_seed": TRANSPILER_SEED, "backend": backend.name,
