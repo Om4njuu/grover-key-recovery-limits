@@ -1,0 +1,68 @@
+{
+  "job_id": "01a27eba-a466-711c-8b8d-dfffc20f320f",
+  "backend": "garnet",
+  "calibration_set_id": "8cdf6551-9132-40eb-986b-f570d8b971c1",
+  "implementation": "parallel_scratch",
+  "optimization_level": 2,
+  "transpiler_seed": 3,
+  "dynamical_decoupling": true,
+  "use_metrics": true,
+  "shots_per_circuit": 1024,
+  "plaintext": 6,
+  "ciphertext": 3,
+  "matching_keys": [
+    7
+  ],
+  "experiment_counts": [
+    {
+      "layout": "parallel_scratch",
+      "iteration": 2,
+      "implementation": "parallel_scratch",
+      "physical_key_qubits": [
+        7,
+        3,
+        14,
+        12
+      ],
+      "circuit_depth": 52,
+      "r_gates": 78,
+      "cz_gates": 46,
+      "counts": {
+        "0111": 578,
+        "0000": 15,
+        "0100": 31,
+        "1111": 43,
+        "0011": 44,
+        "0101": 55,
+        "1010": 23,
+        "1101": 33,
+        "1110": 25,
+        "0001": 15,
+        "0010": 28,
+        "1001": 16,
+        "1011": 33,
+        "1000": 17,
+        "0110": 45,
+        "1100": 23
+      }
+    }
+  ],
+  "readout_calibration_counts": {
+    "7,3,14,12": {
+      "zero": {
+        "0000": 979,
+        "1000": 9,
+        "0100": 23,
+        "0010": 10,
+        "0001": 3
+      },
+      "one": {
+        "1111": 987,
+        "1011": 8,
+        "1110": 15,
+        "0111": 8,
+        "1101": 6
+      }
+    }
+  }
+}
